@@ -1,5 +1,5 @@
 id	task	segment	score	ara_mb_s	day_span	unnest	get_json_object	udf_format_json_list	regex	union_all	count_distinct	array_agg	select_star	not_exists	tables	table_names
-1	filter-layout-ip-seg-stat-prc	hive_sql	854	4174666032	77	1	4	0	6	0	3	0	0	1	2	csc.ods_csc_log_audit,ti.ods_ti_db_intelligence_tb_ip_reputation_sync
+1	filter-layout-ip-seg-stat-prc	hive_sql	154	4174666032	7	1	4	0	6	0	3	0	0	1	2	csc.ods_csc_log_audit,ti.ods_ti_db_intelligence_tb_ip_reputation_sync
 5	topthreat_hot_stat	black_domain_stat	72	92080199	1	1	2	1	1	2	1	0	0	0	3	csc.ods_csc_log_audit,sodl.network_security_log,sodl.sip_iocstat_log
 7	topthreat_hot_stat	blcak_url_stat	72	60947554	1	1	2	1	1	2	1	0	0	0	3	csc.ods_csc_log_audit,sodl.network_security_log,sodl.sip_iocstat_log
 6	topthreat_hot_stat	blcak_file_stat	56	24667215	1	1	2	1	1	0	1	0	0	0	1	csc.ods_csc_log_audit

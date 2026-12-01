@@ -38,12 +38,14 @@ def split_statements(text: str) -> list[tuple[int, str, str, str]]:
 
 
 def day_span(sql: str) -> int:
-    m = re.search(r"day\s+BETWEEN\s+(\d{8})\s+AND\s+(\d{8})", sql, re.I)
+    from datetime import date
+    m = re.search(r"day\s+BETWEEN\s+(\d{4})(\d\d)(\d\d)\s+AND\s+(\d{4})(\d\d)(\d\d)", sql, re.I)
     if m:
-        return int(m.group(2)) - int(m.group(1)) + 1
+        a = date(*map(int, m.group(1, 2, 3)))
+        b = date(*map(int, m.group(4, 5, 6)))
+        return (b - a).days + 1
     m = re.search(r"insertdate\s+BETWEEN\s+'(\d{4})-(\d\d)-(\d\d)'\s+AND\s+'(\d{4})-(\d\d)-(\d\d)'", sql, re.I)
     if m:
-        from datetime import date
         a = date(*map(int, m.group(1, 2, 3)))
         b = date(*map(int, m.group(4, 5, 6)))
         return (b - a).days + 1
