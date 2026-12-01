@@ -1,0 +1,15 @@
+svc	cron	runs	par_vc	par_gb	seq_vc	seq_gb	par_s	seq_s	vch	gbh	note
+attack-ip-analysis-cronjob	30 3 * * *	1	234.8	944.6	42.7	171.8	2852	5254	94.9	381.3	seclog 运行时间缺失，不进平均；skyeye 已退役不计；ARA 按子任务级汇总理解（推断）
+topthreat_hot_stat	07 * * * *	24	202.8	819.3	67.5	272.8	228	636	286.4	1156.9	
+dashboard-stats-job	1 * * * *	24	128.1	522.7	21.9	89.3	175	447	65.2	266.0	
+active-domain-elt-job	0 1 * * *	1	126.2	509.0	126.2	509.0	171	171	6.0	24.2	只含 INFO_EXIST_CHECK_SQL，ACTIVE_DOMAIN_SQL 无数据，偏低
+filter-layout-ip-seg-stat-prc		1	121.7	486.7	121.7	486.7	8376	8376	283.1	1132.5	917 无调度时间
+domain-security-log-etl-prc		1	86.8	350.7	86.8	350.7	227	227	5.5	22.1	只含 EXTRACT 语句，INFO_EXIST_CHECK 无数据
+black-ti-context-produce-prc		1	69.4	297.1	41.7	179.4	732	1059	12.3	52.8	只含 C2_IP、DOMAIN 两条；ATTACK_IP、INFO_EXIST_CHECK 无数据；MD5 已退役
+top-visit-host-produce-job	5 3 * * *	1	62.1	240.4	20.6	78.0	5058	9720	55.6	210.6	
+domain-heat-stats-cron-job	5 1 * * *	1	45.6	182.8	15.3	61.4	4699	13370	56.8	227.9	third_level 与 cloud_domain 数值完全相同，疑似抄错
+domain-hit-devnum-cronjob	0 9 * * *	1	19.6	78.6	19.6	78.6	3550	3550	19.3	77.5	
+gnn-domain-hive-query-cronjob	30 * * * *	24	13.0	52.4	13.0	52.4	690	690	60.0	241.0	
+ati-relations-loader-job	6 * * * *	24	10.4	29.4	5.2	14.7	99	193	6.7	18.9	
+ip-security-log-etl-prc		1	6.4	25.8	6.4	25.8	4335	4335	7.7	31.1	917 无调度时间
+ati-pdns-cache-job	6 1 * * *	1	2.1	8.5	2.1	8.5	4331	4331	2.5	10.2	
