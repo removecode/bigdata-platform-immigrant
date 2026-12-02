@@ -8,8 +8,8 @@
 --                                                 列 part1、part2、str1 与旧表一致（用户 2026-12-02 确认，DEC-035）
 -- sodl.network_security_log 的列（依据 reference/real-data/sodl.network_security_log，用户上传的新平台表头与样例）：
 --   已在新表头中出现：srcip、threatclass、threattype、threatsubtype、producttype、severity、deviceid、insertdate
---   未在已上传表头中出现：reqruleid、rulename（缺少新平台字段名，保留旧名；上传的表头只是抽取，
---     另一个已知列 action 也不在其中，所以不能据此判断这两列已改名或已删除）
+--   rulename：用户 2026-12-02 的 DESC 第 349 行确认存在（VARCHAR）
+--   reqruleid：缺少新平台字段名，保留旧名。该 DESC 粘贴的第 1–344 行没有字段名，不能判断它是否存在或已改名
 --   新表头同时有 manage 和 deviceid 两列，样例里两列取值不同；按 DEC-021 用 deviceId AS manage，
 --     未使用物理列 manage。custom_upload 的 str1 对应哪一列未验证
 -- 字段：

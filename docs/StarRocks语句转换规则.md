@@ -77,7 +77,7 @@
 
 表头中出现：`recordtimestamp`、`uploadtimestamp`、`inserttimestamp`、`producttype`、`manage`、`deviceid`、`srcip`、`dstip`、`threatclass`、`threattype`、`threatsubtype`、`engine`、`severity`、`url`、`dnsqueries`、`insertdate` 等。完整列表见该目录。
 
-- 表头没有 `reqruleid`、`rulename`，也没有已知存在的 `action`（ACT-079 在用户环境用过 `action=2`）。该文件是抽取，不能据此判断列已改名或删除。转换时 `reqruleid`、`rulename` 保留旧名并标明「缺少新平台字段名」，待用户给出完整列清单。
+- 2026-12-02 用户又贴了 `DESC sodl.network_security_log`（共 469 列），但粘贴中第 1–344 行只有序号、没有字段名，只有第 345–469 行可读，归档为 `reference/real-data/sodl.network_security_log/desc-2026-12-02-rows-345-469.tsv`。其中 `rulename` 存在（第 349 行，`VARCHAR`），`insertdate` 是 `VARCHAR`、分区键（第 469 行）。`reqruleid`、`titype`、`action`、`severity`、`deviceid` 等不在可读的 125 行里，是否存在仍未确认（`action`、`severity` 由 ACT-081 的执行证明存在）。`reqruleid` 保留旧名并标明「缺少新平台字段名」。
 - 新表头同时有 `manage` 和 `deviceid`，样例里两列取值不同。仍按 DEC-021 写 `deviceId AS manage`，不使用物理列 `manage`。与 `custom_upload.str1` 比较时对应哪一列，未验证。
 
 ## 规划时间
