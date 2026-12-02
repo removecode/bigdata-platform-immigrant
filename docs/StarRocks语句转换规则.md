@@ -18,7 +18,7 @@
 | `csc.ods_csc_db_url_intelligence_tb_url_reputation_sync` | `ti.ods_ti_db_url_intelligence_tb_url_reputation_sync` | 截图表名。旧名见 `log/DATA_FLOW.md` L109，映射见 L39 |
 | `sri.ods_sri_ti_tags` | `ti.ods_ti_db_scia_analysis_tb_syn_ti_tags_sync` | 截图表名含 `scia_analysis` 与 `syn_ti_tags`。`syn_ti_tags_mongo2hive.py` 的来源是 `SCIA_ANALYSIS` / `SynTiTags`，Hive 路径 `/hive/ods/sri/ti_tags`，见映射 L69 |
 | `sri.ods_sri_hashinfo` | `ti.ods_ti_db_fc_hashinfo_tb_fc_hashinfo_sync` | 截图中的 hashinfo 表。旧表材料来自 Mongo 文件云查。两边字符串不完全相同 |
-| `default.ods_custom_upload_data` | `paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync` | 2026-11-26 用户确认（DEC-031）。只确认了表名；列 `part1`、`part2`、`str1`–`str5` 是否同名未确认，转换时保留旧列名并标明「缺少新平台字段名」，待用户核对。此前 ACT-048 记录该表未同步，现用户已给出新名，是否已有数据未验证 |
+| `default.ods_custom_upload_data` | `paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync` | 2026-11-26 用户确认表名（DEC-031）；2026-12-02 用户确认列与旧表一致（DEC-035）：列 `part1`、`part2`、`str1`–`str5` 沿用旧名，不再标「缺少新平台字段名」。此前 ACT-048 记录该表未同步，是否已有数据未验证 |
 
 `sodl` 库在截图中存在，表没有展开。`sodl.*` 保留原名，并标明「截图未列出 sodl 表」。
 
@@ -70,6 +70,15 @@
 确认日期：2026-10-16。决策：DEC-021。来源：用户说明「deviceId as manage」。
 
 `sodl.*` 不再写列 `manage`。当前列名是 `deviceId`。语句里写 `deviceId AS manage`。原语句已经把 `manage` 取成 `devid` 时，写成 `deviceId AS devid`，`GROUP BY` 改为 `deviceId`。
+
+## sodl.network_security_log 的已知列
+
+确认日期：2026-12-02。来源：用户此前上传的新平台表头与样例，归档在 `reference/real-data/sodl.network_security_log/`（ACT-073），用户 2026-12-02 提示以其为准。
+
+表头中出现：`recordtimestamp`、`uploadtimestamp`、`inserttimestamp`、`producttype`、`manage`、`deviceid`、`srcip`、`dstip`、`threatclass`、`threattype`、`threatsubtype`、`engine`、`severity`、`url`、`dnsqueries`、`insertdate` 等。完整列表见该目录。
+
+- 表头没有 `reqruleid`、`rulename`，也没有已知存在的 `action`（ACT-079 在用户环境用过 `action=2`）。该文件是抽取，不能据此判断列已改名或删除。转换时 `reqruleid`、`rulename` 保留旧名并标明「缺少新平台字段名」，待用户给出完整列清单。
+- 新表头同时有 `manage` 和 `deviceid`，样例里两列取值不同。仍按 DEC-021 写 `deviceId AS manage`，不使用物理列 `manage`。与 `custom_upload.str1` 比较时对应哪一列，未验证。
 
 ## 规划时间
 

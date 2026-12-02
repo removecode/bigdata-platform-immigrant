@@ -2,7 +2,8 @@
 """Run outputs/attack-ip-af-rule-network-security-starrocks.sql (attack-ip 1a) on the lab StarRocks.
 
 Scratch database `att_lab`; the deliverable keeps real names (sodl.*, paimon.ti.*), this runner
-rewrites them to scratch tables only for execution. Synthetic VARCHAR data (DEC-009;
+rewrites them to scratch tables only for execution. The scratch table also carries a physical `manage` column with values different from deviceId, as the
+uploaded real header does (reference/real-data), to prove the statement reads deviceId. Synthetic VARCHAR data (DEC-009;
 inserttimestamp BIGINT). The expected result is computed independently in Python and compared.
 Never connects to the user's StarRocks. Not a production result.
 """
@@ -121,7 +122,7 @@ def main():
     cur.execute(f"CREATE DATABASE {DB}")
     cur.execute(
         f"CREATE TABLE {DB}.sodl_network_security_log (srcip varchar(64), threatclass varchar(16), threattype varchar(16),"
-        " threatsubtype varchar(16), deviceId varchar(64), reqruleid varchar(32), rulename varchar(512),"
+        " threatsubtype varchar(16), deviceId varchar(64), manage varchar(64), reqruleid varchar(32), rulename varchar(512),"
         " producttype varchar(32), severity varchar(16), insertdate varchar(16), inserttimestamp bigint)"
         " DUPLICATE KEY(srcip) DISTRIBUTED BY HASH(srcip) BUCKETS 1 PROPERTIES('replication_num'='1')"
     )
@@ -137,6 +138,8 @@ def main():
     )
     cur.executemany(f"INSERT INTO {DB}.custom_upload VALUES (%s,%s,%s)", uploads)
     rows = gen_rows(6000)
+    for i, r in enumerate(rows):
+        r["manage"] = f"enc{i % 5}"
     cols = list(rows[0])
     ph = "(" + ",".join(["%s"] * len(cols)) + ", 0)"
     for i in range(0, len(rows), 1000):

@@ -5,7 +5,13 @@
 -- 表（旧 -> 新）：
 --   sodl.network_security_log                  -> sodl.network_security_log（截图未列出 sodl 表）
 --   default.ods_custom_upload_data             -> paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync（DEC-031）
---                                                 列 part1、part2、str1 缺少新平台字段名，保留旧名
+--                                                 列 part1、part2、str1 与旧表一致（用户 2026-12-02 确认，DEC-035）
+-- sodl.network_security_log 的列（依据 reference/real-data/sodl.network_security_log，用户上传的新平台表头与样例）：
+--   已在新表头中出现：srcip、threatclass、threattype、threatsubtype、producttype、severity、deviceid、insertdate
+--   未在已上传表头中出现：reqruleid、rulename（缺少新平台字段名，保留旧名；上传的表头只是抽取，
+--     另一个已知列 action 也不在其中，所以不能据此判断这两列已改名或已删除）
+--   新表头同时有 manage 和 deviceid 两列，样例里两列取值不同；按 DEC-021 用 deviceId AS manage，
+--     未使用物理列 manage。custom_upload 的 str1 对应哪一列未验证
 -- 字段：
 --   DAY=20261001                -> insertdate = '2026-10-01'（DEC-016）
 --   log_num、sum(if(log_num=0,1,log_num)) -> 去掉 log_num，count(1)（DEC-019）
