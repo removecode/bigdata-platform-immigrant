@@ -23,7 +23,7 @@
 -- DEC-009 需显式转换、当次未加 CAST 的位置：avg(severity)、stddev_pop(attack_count)、
 --   reqruleid IN / NOT IN (SELECT str1 ...) 的类型对齐、deviceId NOT IN (SELECT str1 ...)。
 -- 风险：子查询里 str1 若出现 NULL，NOT IN 对所有行返回 UNKNOWN，结果为 0 行。
--- 没有预先加 query_timeout（DEC-024：出现 Query reached its timeout 再加）。
+-- 规划超时 DEC-022 + 查询超时 DEC-024（用户 2026-12-04 要求预置）：同一提示里 query_timeout = 3600 秒。
 WITH attack_security_log AS
   (SELECT srcip,
           concat_ws('-',cast(threatclass as String),
@@ -120,7 +120,7 @@ WITH attack_security_log AS
           GROUP BY srcip,
                    reqruleid) b
        GROUP BY srcip)std ON s.srcip = std.srcip)
-SELECT /*+ SET_VAR(new_planner_optimize_timeout = 60000) */
+SELECT /*+ SET_VAR(new_planner_optimize_timeout = 60000, query_timeout = 3600) */
         'attack_security_log' AS table_name,
         srcip,
         trusted_rule_count,
