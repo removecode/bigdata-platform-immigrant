@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 csv.field_size_limit(10**9)
 OUT = ROOT / "outputs" / "待上线服务-SQL与资源清单.md"
+OUT_CSV = ROOT / "outputs" / "待上线服务-SQL与资源清单.csv"
 ALL_SQL = (ROOT / "all.sql").read_text(encoding="utf-8").split("\n")
 PARSED = json.loads((ROOT / "outputs/sql-source-audit/parsed.json").read_text(encoding="utf-8"))
 ROWS917 = list(csv.reader((ROOT / "大数据平台YARN上的任务梳理-云脑大数据平台-917梳理.csv").open(encoding="utf-8-sig")))
@@ -273,6 +274,22 @@ def fence(text: str) -> str:
     return "````sql\n" + text + "\n````"
 
 
+def write_csv():
+    header = ["序号", "服务", "调度时间", "单次运行时间", "旧SQL来源", "旧SQL语句条数(917)", "StarRocks语句", "并行口径平均vcore", "并行口径平均GB",
+              "顺序口径平均vcore", "顺序口径平均GB", "每天累计vcore小时", "每天累计GB小时", "每天运行次数", "资源备注", "状态与依据"]
+    with OUT_CSV.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        for i, name in enumerate(SERVICES, 1):
+            src, sql = old_sql(name)
+            sr = [x for fl, p in SR_SOURCES.get(name, []) for x in stmts(fl, p)]
+            sr_label = "all.sql 内已是 StarRocks" if name == "ctig-report-data-analysis-prc" else (("%d 段" % len(sr)) if sr else "未转换")
+            n917 = len([u for u in PARSED["units"] if u["task"] == name])
+            t = TSV.get(name)
+            res = [t["par_vc"], t["par_gb"], t["seq_vc"], t["seq_gb"], t["vch"], t["gbh"], t["runs"], t["note"]] if t else ["无"] * 7 + [""]
+            w.writerow([i, name, schedule_text(name), runtime_text(name), src or "无 SQL", n917, sr_label] + res + [STATUS_NOTE[name]])
+
+
 def main():
     out = []
     out.append("# 待上线服务：每个服务的 SQL 与旧平台资源\n")
@@ -310,6 +327,7 @@ def main():
         body.extend(sec)
     out.extend(body)
     OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    write_csv()
     print("wrote", OUT, len(out))
 
 

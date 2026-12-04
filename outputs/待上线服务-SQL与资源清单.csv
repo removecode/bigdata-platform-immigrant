@@ -1,0 +1,20 @@
+﻿序号,服务,调度时间,单次运行时间,旧SQL来源,旧SQL语句条数(917),StarRocks语句,并行口径平均vcore,并行口径平均GB,顺序口径平均vcore,顺序口径平均GB,每天累计vcore小时,每天累计GB小时,每天运行次数,资源备注,状态与依据
+1,filter-layout-ip-seg-stat-prc,917 没有记录调度时间。用户 2026-10-17 说明每天运行（DEC-024）,2 小时 19 分 36 秒,all.sql L2–L46,1,1 段,121.7,486.7,121.7,486.7,283.1,1132.5,1,917 无调度时间,917：保留。用户确认已迁移（DEC-033，含义未说明）；v2 写法用户确认能执行（ACT-068）
+2,domain-heat-stats-cron-job,每天 01:05,最长子任务 1 小时 18 分 19 秒；各子任务合计 3 小时 42 分 50 秒,all.sql L47–L139,3,4 段,45.6,182.8,15.3,61.4,56.8,227.9,1,third_level 与 cloud_domain 数值完全相同，疑似抄错,917：保留。SQL 已改读合并表（ACT-089），仅本机验证
+3,cert-app-samplesync-country-job,每周一 04:00,10 分 48 秒,all.sql L140–L178,1,未转换,无,无,无,无,无,无,无,,917：保留。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句
+4,cert-app-samplesync-job,每月 3 日 00:00。按 917 原文 `0 0 3 * *` 解读，未核实,917 没有记录,all.sql L179–L212,1,未转换,无,无,无,无,无,无,无,,917：待确认。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句
+5,ati-pdns-cache-job,每天 01:06,1 小时 12 分 11 秒,all.sql L213–L254,1,未转换,2.1,8.5,2.1,8.5,2.5,10.2,1,,917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句
+6,ti-hot-data-detection-fusing-prc,每小时一次，在每小时的第 5 分钟,917 没有记录,all.sql L255–L277,1,未转换,无,无,无,无,无,无,无,,917：待确认。SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句
+7,domain-hit-devnum-cronjob,每天 09:00,59 分 10 秒,all.sql L278–L294,1,1 段,19.6,78.6,19.6,78.6,19.3,77.5,1,,917：保留。SQL 已改读合并表（ACT-089），仅本机验证
+8,ip-security-log-etl-prc,917 没有记录调度时间,1 小时 12 分 15 秒,all.sql L326–L356,1,1 段,6.4,25.8,6.4,25.8,7.7,31.1,1,917 无调度时间,917：保留。用户确认执行通过（ACT-051）
+9,active-domain-elt-job,每天 01:00,2 分 51 秒,all.sql L357–L447,2,3 段,126.2,509.0,126.2,509.0,6.0,24.2,1,917 第 94 行子任务标 INFO_EXIST_CHECK_SQL，但语句列是 ACTIVE_DOMAIN 主查询；第 95 行反过来。ARA 在第 94 行，推断属于主查询（ACT-104 更正 ACT-099）,917：保留。SQL 已改读合并表（ACT-089），仅本机验证
+10,domain-security-log-etl-prc,917 没有记录调度时间,3 分 47 秒,all.sql L448–L493,2,2 段,86.8,350.7,86.8,350.7,5.5,22.1,1,只含 EXTRACT 语句，INFO_EXIST_CHECK 无数据,917：保留。用户确认执行通过（ACT-053）
+11,black-ti-context-produce-prc,917 没有记录调度时间,最长子任务 12 分 12 秒；各子任务合计 17 分 39 秒,all.sql L494–L824,5,4 段,69.4,297.1,41.7,179.4,12.3,52.8,1,只含 C2_IP、DOMAIN 两条；ATTACK_IP、INFO_EXIST_CHECK 无数据；MD5 已退役,917：保留。DEC-030：ATTACK_IP_ACTIVE_STAT_SQL、MD5_ACTIVE_STAT_SQL 已标可下线（下面旧 SQL 里仍含这两条）；md5 存在性检查暂缓（DEC-032）
+12,ctig-report-data-analysis-prc,917 没有记录调度时间,917 没有记录,all.sql L825–L924,1,all.sql 内已是 StarRocks,无,无,无,无,无,无,无,,917：保留。用户确认已迁移（DEC-034，含义未说明）。all.sql 里的 STAT_SQL 引擎已是 StarRocks
+13,ti-ip-detection-send-prc,每小时一次，在每小时的第 1 分钟。all.sql L938 注释写的调度是 `*/10 * * * *`，即每 10 分钟一次，与 917 不一致，未核实哪个对,917 没有记录,all.sql L925–L956,1,未转换,无,无,无,无,无,无,无,,917：待确认。Go 应用，SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句
+14,top-visit-host-produce-job,每天 03:05,最长子任务 1 小时 24 分 18 秒；各子任务合计 2 小时 42 分,all.sql L957–L1050,6,3 段,62.1,240.4,20.6,78.0,55.6,210.6,1,,917：保留。3 条非设备语句用户确认跑成功（ACT-055）；3 条 BY_DEVICE 变体未转换
+15,attack-ip-analysis-cronjob,每天 03:30,最长子任务 47 分 32 秒；各子任务合计 1 小时 27 分 34 秒,all.sql L1157–L1982,12,4 段,234.8,944.6,42.7,171.8,94.9,381.3,1,seclog 运行时间缺失，不进平均；skyeye 已退役不计；ARA 按子任务级汇总理解（推断）,917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a（含无 custom_upload 表的常量版）、5b、wiki；1b–1d、3a、3b、4、5a 未转换
+16,topthreat_hot_stat,每小时一次，在每小时的第 7 分钟。取数窗口是调度时间往前 2 小时（all.sql 注释：`coord:nominalTime() - 2HOUR`）,最长子任务 3 分 48 秒；各子任务合计 10 分 36 秒,all.sql L1983–L2224,3,3 段,202.8,819.3,67.5,272.8,286.4,1156.9,24,,917：保留。用户确认执行通过（ACT-054）
+17,dashboard-stats-job,每小时一次，在每小时的第 1 分钟,最长子任务 2 分 55 秒；各子任务合计 7 分 27 秒,917 梳理 CSV（all.sql 不含该任务）,5,5 段,128.1,522.7,21.9,89.3,65.2,266.0,24,,917：保留。已转换（本机验证），无用户确认记录
+18,gnn-domain-hive-query-cronjob,每小时一次，在每小时的第 30 分钟,11 分 30 秒,917 梳理 CSV（all.sql 不含该任务）,1,未转换,13.0,52.4,13.0,52.4,60.0,241.0,24,,917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句
+19,ati-relations-loader-job,load_tag2hive、load_edge2hive：常驻进程，持续运行；AtiRelationsLoader-iocEdges、AtiRelationsLoader-iocTags：每小时一次，在每小时的第 6 分钟,最长子任务 1 分 39 秒；各子任务合计 3 分 13 秒,无 SQL,0,未转换,10.4,29.4,5.2,14.7,6.7,18.9,24,,917：保留。Spark 加载任务，917 里没有 SQL；输出点表 csc.ods_csc_ioc_vertex、边表 csc.ods_csc_ioc_edge（DEC-007、DEC-008）
