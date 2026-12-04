@@ -161,6 +161,9 @@ def resource_block(name: str) -> str:
         tbl.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (sub, r[9].strip(), r[11].strip() or "-", rt or "/", r[17].strip() or "/", r[19].strip() or "/", avg_vc, avg_gb, resident))
     lines.append("")
     lines.extend(tbl)
+    if name == "active-domain-elt-job":
+        lines.append("")
+        lines.append("- 注意：917 第 94 行子任务名写 INFO_EXIST_CHECK_SQL，但它的语句列是 ACTIVE_DOMAIN 主查询（`WITH black_dns AS ...`）；第 95 行子任务名写 ACTIVE_DOMAIN_SQL，语句列却是存在性检查。ARA 在第 94 行，推断属于主查询。917 的 Application 列为空，无法核实。见 ACT-104。")
     if name == "filter-layout-ip-seg-stat-prc":
         lines.append("")
         lines.append("- 新平台（StarRocks）实测：7 天后台任务 99.7 分钟跑完，约 42.1 CPU 小时，约 4.2 GiB，返回 0 行（v1 写法）。来源 ACT-065；v2 写法没有同口径的耗时记录。")

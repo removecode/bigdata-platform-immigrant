@@ -764,12 +764,14 @@ limit 100000;
 
 ### 旧平台资源
 
-- 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 126.2 vcore / 509.0 GB，顺序口径 126.2 vcore / 509.0 GB；每天累计 6.0 vcore·小时、24.2 GB·小时；调度 `0 1 * * *`，每天 1 次。备注：只含 INFO_EXIST_CHECK_SQL，ACTIVE_DOMAIN_SQL 无数据，偏低
+- 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 126.2 vcore / 509.0 GB，顺序口径 126.2 vcore / 509.0 GB；每天累计 6.0 vcore·小时、24.2 GB·小时；调度 `0 1 * * *`，每天 1 次。备注：917 第 94 行子任务标 INFO_EXIST_CHECK_SQL，但语句列是 ACTIVE_DOMAIN 主查询；第 95 行反过来。ARA 在第 94 行，推断属于主查询（ACT-104 更正 ACT-099）
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | INFO_EXIST_CHECK_SQL | tez | 0 1 * * * | 2mins, 51sec | 89125447 | 21572 | 126.2 | 509.0 | - |
 | ACTIVE_DOMAIN_SQL | tez | / | / | / | / | / | / | - |
+
+- 注意：917 第 94 行子任务名写 INFO_EXIST_CHECK_SQL，但它的语句列是 ACTIVE_DOMAIN 主查询（`WITH black_dns AS ...`）；第 95 行子任务名写 ACTIVE_DOMAIN_SQL，语句列却是存在性检查。ARA 在第 94 行，推断属于主查询。917 的 Application 列为空，无法核实。见 ACT-104。
 
 ### 旧 SQL（all.sql L357–L447）
 

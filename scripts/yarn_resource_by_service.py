@@ -37,7 +37,7 @@ RT_OVERRIDE = {48: 128 + 2363 + 222 + 139, 56: 175 + 214}
 RT_UNKNOWN = {53}
 NOTES = {
     "attack-ip-analysis-cronjob": "seclog 运行时间缺失，不进平均；skyeye 已退役不计；ARA 按子任务级汇总理解（推断）",
-    "active-domain-elt-job": "只含 INFO_EXIST_CHECK_SQL，ACTIVE_DOMAIN_SQL 无数据，偏低",
+    "active-domain-elt-job": "917 第 94 行子任务标 INFO_EXIST_CHECK_SQL，但语句列是 ACTIVE_DOMAIN 主查询；第 95 行反过来。ARA 在第 94 行，推断属于主查询（ACT-104 更正 ACT-099）",
     "domain-security-log-etl-prc": "只含 EXTRACT 语句，INFO_EXIST_CHECK 无数据",
     "black-ti-context-produce-prc": "只含 C2_IP、DOMAIN 两条；ATTACK_IP、INFO_EXIST_CHECK 无数据；MD5 已退役",
     "domain-heat-stats-cron-job": "third_level 与 cloud_domain 数值完全相同，疑似抄错",

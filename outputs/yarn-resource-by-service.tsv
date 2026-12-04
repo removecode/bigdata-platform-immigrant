@@ -2,7 +2,7 @@ svc	cron	runs	par_vc	par_gb	seq_vc	seq_gb	par_s	seq_s	vch	gbh	note
 attack-ip-analysis-cronjob	30 3 * * *	1	234.8	944.6	42.7	171.8	2852	5254	94.9	381.3	seclog 运行时间缺失，不进平均；skyeye 已退役不计；ARA 按子任务级汇总理解（推断）
 topthreat_hot_stat	07 * * * *	24	202.8	819.3	67.5	272.8	228	636	286.4	1156.9	
 dashboard-stats-job	1 * * * *	24	128.1	522.7	21.9	89.3	175	447	65.2	266.0	
-active-domain-elt-job	0 1 * * *	1	126.2	509.0	126.2	509.0	171	171	6.0	24.2	只含 INFO_EXIST_CHECK_SQL，ACTIVE_DOMAIN_SQL 无数据，偏低
+active-domain-elt-job	0 1 * * *	1	126.2	509.0	126.2	509.0	171	171	6.0	24.2	917 第 94 行子任务标 INFO_EXIST_CHECK_SQL，但语句列是 ACTIVE_DOMAIN 主查询；第 95 行反过来。ARA 在第 94 行，推断属于主查询（ACT-104 更正 ACT-099）
 filter-layout-ip-seg-stat-prc		1	121.7	486.7	121.7	486.7	8376	8376	283.1	1132.5	917 无调度时间
 domain-security-log-etl-prc		1	86.8	350.7	86.8	350.7	227	227	5.5	22.1	只含 EXTRACT 语句，INFO_EXIST_CHECK 无数据
 black-ti-context-produce-prc		1	69.4	297.1	41.7	179.4	732	1059	12.3	52.8	只含 C2_IP、DOMAIN 两条；ATTACK_IP、INFO_EXIST_CHECK 无数据；MD5 已退役
