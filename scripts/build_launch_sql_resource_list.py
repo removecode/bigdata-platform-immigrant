@@ -235,6 +235,112 @@ def runtime_text(name: str) -> str:
     return "最长子任务 %s；各子任务合计 %s" % (dur_text(max(secs)), dur_text(sum(secs)))
 
 
+def split_all_sql(a, b):
+    """Split an all.sql line range into (label, sub-job, statement) tuples."""
+    out, buf, label, sub = [], [], None, None
+
+    def flush(buf, label, sub):
+        res, cur = [], []
+        for ln in buf:
+            if ln.strip() == ";":
+                t = "\n".join(cur).strip()
+                if t:
+                    res.append(t)
+                cur = []
+            else:
+                cur.append(ln)
+        t = "\n".join(cur).strip()
+        if t:
+            res.append(t)
+        return [(label, sub, x) for x in res]
+
+    for ln in ALL_SQL[a - 1 : b]:
+        if ln.startswith("--"):
+            if buf:
+                out.extend(flush(buf, label, sub))
+                buf = []
+            m = re.match(r"^-- (?:-{4} )?(\d+[a-z]?)\) (.*?)(?: -{4})?\s*$", ln)
+            if m:
+                label = m.group(1) + ") " + m.group(2).strip()
+            m2 = re.match(r"^-- SUB-JOB (\d+/\d+): (.*)$", ln)
+            if m2:
+                sub = "SUB-JOB %s %s" % (m2.group(1), m2.group(2).strip())
+                label = None
+        else:
+            buf.append(ln)
+    if buf:
+        out.extend(flush(buf, label, sub))
+    return out
+
+
+def topthreat_statements():
+    a, b = ALL_SQL_RANGES["topthreat_hot_stat"]
+    lines = ALL_SQL[a - 1 : b]
+    res, title, inside, cur = [], None, False, []
+    for ln in lines:
+        if ln.startswith("# "):
+            title = ln[2:].strip()
+        elif ln.strip().startswith("```sql"):
+            inside, cur = True, []
+        elif ln.strip() == "```" and inside:
+            inside = False
+            res.append((title, None, "\n".join(cur).strip()))
+        elif inside:
+            cur.append(ln)
+    return res
+
+
+DEFAULT_LABEL = {
+    "filter-layout-ip-seg-stat-prc": "hive_sql", "cert-app-samplesync-country-job": "SQL（hive_manager.py）",
+    "cert-app-samplesync-job": "SQL（hive_manager.py）", "ati-pdns-cache-job": "SQL",
+    "ti-hot-data-detection-fusing-prc": "SQL（ClickHouse）", "domain-hit-devnum-cronjob": "hive_sql",
+    "ip-security-log-etl-prc": "C2_IP_SECURITY_LOG_SQL", "ctig-report-data-analysis-prc": "STAT_SQL",
+    "ti-ip-detection-send-prc": "ip_sql_with_limit（ClickHouse）",
+}
+RETIRED = {
+    ("black-ti-context-produce-prc", "ATTACK_IP_ACTIVE_STAT_SQL"): "DEC-030 已标可下线",
+    ("black-ti-context-produce-prc", "MD5_ACTIVE_STAT_SQL"): "DEC-030 已标可下线",
+}
+
+
+def statements_of(name: str):
+    """Return [(label, remark, sql)] for one service."""
+    if name == "topthreat_hot_stat":
+        return [(t.replace("topthreat_hot_stat — ", ""), "", q) for t, _, q in topthreat_statements()]
+    if name in ALL_SQL_RANGES:
+        a, b = ALL_SQL_RANGES[name]
+        items = split_all_sql(a, b)
+        res = []
+        for lab, sub, q in items:
+            short_sub = re.sub(r"^SUB-JOB \d+/\d+ (\S+).*$", r"\1", sub) if sub else None
+            core = re.sub(r"\s*(\(|  |--).*$", "", lab) if lab else None
+            core = re.sub(r"^(\d+)\) ", "", core) if (core and not re.match(r"^\d+[a-z]\)", core)) else core
+            if short_sub and core:
+                label = short_sub + " " + core
+            elif short_sub:
+                label = short_sub + " 唯一语句"
+            else:
+                label = core or DEFAULT_LABEL.get(name, "SQL")
+            remark = ""
+            for (svc, key), r in RETIRED.items():
+                if svc == name and key in label:
+                    remark = r
+            if sub and "af_skyeye" in sub:
+                remark = "DEC-029 已标可下线"
+            res.append([label, remark, q])
+        seen = {}
+        for r in res:
+            seen.setdefault(r[0], []).append(r)
+        for k, v in seen.items():
+            if len(v) > 1:
+                for r in v:
+                    m = re.search(r"FROM\s+(\S+)", r[2])
+                    r[0] += "（表 %s）" % (m.group(1) if m else "?")
+        return [tuple(r) for r in res]
+    units = [u for u in PARSED["units"] if u["task"] == name]
+    return [((u["sub"] or "").strip().replace("(未命名)", "SQL"), "", u["sql"].strip()) for u in units]
+
+
 def resource_block(name: str) -> str:
     rows = service_rows(name)
     lines = []
@@ -275,19 +381,22 @@ def fence(text: str) -> str:
 
 
 def write_csv():
-    header = ["序号", "服务", "调度时间", "单次运行时间", "旧SQL来源", "旧SQL语句条数(917)", "StarRocks语句", "并行口径平均vcore", "并行口径平均GB",
-              "顺序口径平均vcore", "顺序口径平均GB", "每天累计vcore小时", "每天累计GB小时", "每天运行次数", "资源备注", "状态与依据"]
+    header = ["序号", "服务", "语句序号", "语句名称", "旧SQL", "备注", "调度时间", "单次运行时间", "StarRocks语句",
+              "并行口径平均vcore", "并行口径平均GB", "顺序口径平均vcore", "顺序口径平均GB", "每天累计vcore小时", "每天累计GB小时",
+              "每天运行次数", "资源备注", "状态与依据"]
     with OUT_CSV.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(header)
         for i, name in enumerate(SERVICES, 1):
-            src, sql = old_sql(name)
             sr = [x for fl, p in SR_SOURCES.get(name, []) for x in stmts(fl, p)]
             sr_label = "all.sql 内已是 StarRocks" if name == "ctig-report-data-analysis-prc" else (("%d 段" % len(sr)) if sr else "未转换")
-            n917 = len([u for u in PARSED["units"] if u["task"] == name])
             t = TSV.get(name)
             res = [t["par_vc"], t["par_gb"], t["seq_vc"], t["seq_gb"], t["vch"], t["gbh"], t["runs"], t["note"]] if t else ["无"] * 7 + [""]
-            w.writerow([i, name, schedule_text(name), runtime_text(name), src or "无 SQL", n917, sr_label] + res + [STATUS_NOTE[name]])
+            items = statements_of(name) or [("（无）", "", "无 SQL：Spark 加载任务，917 和 all.sql 里都没有该任务的 SQL")]
+            for k, (label, remark, q) in enumerate(items, 1):
+                first = k == 1
+                w.writerow([i, name, k, label, q, remark, schedule_text(name) if first else "", runtime_text(name) if first else "",
+                            sr_label if first else ""] + (res if first else [""] * 8) + [STATUS_NOTE[name] if first else ""])
 
 
 def main():
