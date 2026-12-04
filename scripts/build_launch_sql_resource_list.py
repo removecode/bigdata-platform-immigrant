@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Build outputs/待上线服务-SQL与资源清单.md.
+
+For the 19 services the user named on 2026-12-04: old-platform SQL (all.sql first, per DEC-024;
+917 sheet / parsed.json for the three services that all.sql lacks), the StarRocks statements that
+already exist in the repo, and the old-platform YARN allocation from the 917 sheet.
+Nothing here is converted or executed; it only collects what the repo already holds.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+csv.field_size_limit(10**9)
+OUT = ROOT / "outputs" / "待上线服务-SQL与资源清单.md"
+ALL_SQL = (ROOT / "all.sql").read_text(encoding="utf-8").split("\n")
+PARSED = json.loads((ROOT / "outputs/sql-source-audit/parsed.json").read_text(encoding="utf-8"))
+ROWS917 = list(csv.reader((ROOT / "大数据平台YARN上的任务梳理-云脑大数据平台-917梳理.csv").open(encoding="utf-8-sig")))
+TSV = {r["svc"]: r for r in csv.DictReader((ROOT / "outputs/yarn-resource-by-service.tsv").open(encoding="utf-8"), delimiter="\t")}
+
+SERVICES = [
+    "filter-layout-ip-seg-stat-prc", "domain-heat-stats-cron-job", "cert-app-samplesync-country-job",
+    "cert-app-samplesync-job", "ati-pdns-cache-job", "ti-hot-data-detection-fusing-prc",
+    "domain-hit-devnum-cronjob", "ip-security-log-etl-prc", "active-domain-elt-job",
+    "domain-security-log-etl-prc", "black-ti-context-produce-prc", "ctig-report-data-analysis-prc",
+    "ti-ip-detection-send-prc", "top-visit-host-produce-job", "attack-ip-analysis-cronjob",
+    "topthreat_hot_stat", "dashboard-stats-job", "gnn-domain-hive-query-cronjob", "ati-relations-loader-job",
+]
+
+# all.sql line ranges (1-based, inclusive) for the old SQL of each service.
+ALL_SQL_RANGES = {
+    "filter-layout-ip-seg-stat-prc": (2, 46), "domain-heat-stats-cron-job": (47, 139),
+    "cert-app-samplesync-country-job": (140, 178), "cert-app-samplesync-job": (179, 212),
+    "ati-pdns-cache-job": (213, 254), "ti-hot-data-detection-fusing-prc": (255, 277),
+    "domain-hit-devnum-cronjob": (278, 294), "ip-security-log-etl-prc": (326, 356),
+    "active-domain-elt-job": (357, 447), "domain-security-log-etl-prc": (448, 493),
+    "black-ti-context-produce-prc": (494, 824), "ctig-report-data-analysis-prc": (825, 924),
+    "ti-ip-detection-send-prc": (925, 956), "top-visit-host-produce-job": (957, 1050),
+    "attack-ip-analysis-cronjob": (1157, 1982), "topthreat_hot_stat": (1983, len(ALL_SQL)),
+}
+
+# Existing StarRocks statements: service -> list of (file, marker regex or None for whole file)
+MIGRATABLE = "outputs/migratable-tasks-starrocks.sql"
+DWB_AFTER = "outputs/dwb-consumers-after-starrocks.sql"
+SR_SOURCES = {
+    "filter-layout-ip-seg-stat-prc": [("outputs/filter-layout-ip-seg-stat-starrocks-v2.sql", None)],
+    "domain-heat-stats-cron-job": [(DWB_AFTER, r"domain-heat-stats-cron-job"), ("outputs/dwb-consumer-domain-heat-cloud-starrocks.sql", None)],
+    "domain-hit-devnum-cronjob": [(DWB_AFTER, r"domain-hit-devnum-cronjob")],
+    "ip-security-log-etl-prc": [(MIGRATABLE, r"ip-security-log-etl-prc")],
+    "active-domain-elt-job": [(DWB_AFTER, r"active-domain-elt-job")],
+    "domain-security-log-etl-prc": [(MIGRATABLE, r"domain-security-log-etl-prc")],
+    "black-ti-context-produce-prc": [(DWB_AFTER, r"black-ti-context-produce-prc")],
+    "top-visit-host-produce-job": [(MIGRATABLE, r"top-visit-host-produce-job")],
+    "attack-ip-analysis-cronjob": [
+        ("outputs/attack-ip-af-rule-network-security-starrocks.sql", None),
+        (MIGRATABLE, r"attack-ip-analysis-cronjob"),
+    ],
+    "topthreat_hot_stat": [(MIGRATABLE, r"topthreat_hot_stat")],
+    "dashboard-stats-job": [(MIGRATABLE, r"dashboard-stats-job")],
+}
+
+STATUS_NOTE = {
+    "filter-layout-ip-seg-stat-prc": "917：保留。用户确认已迁移（DEC-033，含义未说明）；v2 写法用户确认能执行（ACT-068）",
+    "domain-heat-stats-cron-job": "917：保留。SQL 已改读合并表（ACT-089），仅本机验证",
+    "cert-app-samplesync-country-job": "917：保留。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句",
+    "cert-app-samplesync-job": "917：待确认。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句",
+    "ati-pdns-cache-job": "917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句",
+    "ti-hot-data-detection-fusing-prc": "917：待确认。SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句",
+    "domain-hit-devnum-cronjob": "917：保留。SQL 已改读合并表（ACT-089），仅本机验证",
+    "ip-security-log-etl-prc": "917：保留。用户确认执行通过（ACT-051）",
+    "active-domain-elt-job": "917：保留。SQL 已改读合并表（ACT-089），仅本机验证",
+    "domain-security-log-etl-prc": "917：保留。用户确认执行通过（ACT-053）",
+    "black-ti-context-produce-prc": "917：保留。DEC-030：ATTACK_IP_ACTIVE_STAT_SQL、MD5_ACTIVE_STAT_SQL 已标可下线（下面旧 SQL 里仍含这两条）；md5 存在性检查暂缓（DEC-032）",
+    "ctig-report-data-analysis-prc": "917：保留。用户确认已迁移（DEC-034，含义未说明）。all.sql 里的 STAT_SQL 引擎已是 StarRocks",
+    "ti-ip-detection-send-prc": "917：待确认。Go 应用，SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句",
+    "top-visit-host-produce-job": "917：保留。3 条非设备语句用户确认跑成功（ACT-055）；3 条 BY_DEVICE 变体未转换",
+    "attack-ip-analysis-cronjob": "917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a、5b、wiki；1b–1d、3a、3b、4、5a 未转换",
+    "topthreat_hot_stat": "917：保留。用户确认执行通过（ACT-054）",
+    "dashboard-stats-job": "917：保留。已转换（本机验证），无用户确认记录",
+    "gnn-domain-hive-query-cronjob": "917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句",
+    "ati-relations-loader-job": "917：保留。Spark 加载任务，917 里没有 SQL；输出点表 csc.ods_csc_ioc_vertex、边表 csc.ods_csc_ioc_edge（DEC-007、DEC-008）",
+}
+
+
+def parse_rt(s: str):
+    m = re.findall(r"(\d+)\s*(hrs|mins|sec)", s)
+    return sum(int(v) * {"hrs": 3600, "mins": 60, "sec": 1}[u] for v, u in m) if m else None
+
+
+def fnum(x: str):
+    try:
+        return float(x)
+    except ValueError:
+        return None
+
+
+def stmts(path: str, pattern: str | None):
+    text = (ROOT / path).read_text(encoding="utf-8")
+    if pattern is None:
+        return [(Path(path).name, text.strip())]
+    out, cur = [], None
+    for line in text.split("\n"):
+        if line.startswith("-- @stmt"):
+            cur = [line]
+            out.append(cur)
+        elif cur is not None:
+            cur.append(line)
+    res = []
+    for blk in out:
+        if re.search(pattern, blk[0]):
+            res.append((blk[0].lstrip("- ").strip(), "\n".join(blk).strip()))
+    return res
+
+
+def service_rows(name: str):
+    cur, res = None, []
+    for r in ROWS917[2:]:
+        r = r + [""] * 40
+        if r[0].strip():
+            cur = r[0].strip()
+        if cur == name:
+            res.append(r)
+    return res
+
+
+def old_sql(name: str):
+    if name in ALL_SQL_RANGES:
+        a, b = ALL_SQL_RANGES[name]
+        return "all.sql L%d–L%d" % (a, b), "\n".join(ALL_SQL[a - 1 : b]).rstrip()
+    units = [u for u in PARSED["units"] if u["task"] == name]
+    if not units:
+        return None, None
+    parts = ["-- %s（917 梳理 CSV 第 %d 行）\n%s" % (u["sub"].strip(), u["line"], u["sql"]) for u in units]
+    return "917 梳理 CSV（all.sql 不含该任务）", "\n\n".join(parts)
+
+
+def resource_block(name: str) -> str:
+    rows = service_rows(name)
+    lines = []
+    t = TSV.get(name)
+    if t:
+        lines.append(
+            "- 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 %s vcore / %s GB，顺序口径 %s vcore / %s GB；每天累计 %s vcore·小时、%s GB·小时；调度 `%s`，每天 %s 次。%s"
+            % (t["par_vc"], t["par_gb"], t["seq_vc"], t["seq_gb"], t["vch"], t["gbh"], t["cron"] or "917 无调度时间", t["runs"], ("备注：" + t["note"]) if t["note"] else "")
+        )
+    else:
+        lines.append("- 汇总表没有该服务：917 里没有可用的 ARA 或运行时间（见下表）。")
+    tbl = ["| 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in rows:
+        sub = (r[4] or "（未命名）").strip().replace("\n", " ")
+        rt = r[20].strip()
+        sec = parse_rt(rt)
+        mb, vc = fnum(r[17]), fnum(r[19])
+        avg_vc = "%.1f" % (vc / sec) if (vc is not None and sec) else "/"
+        avg_gb = "%.1f" % (mb / sec / 1024) if (mb is not None and sec) else "/"
+        resident = " / ".join(x.strip() or "-" for x in (r[13], r[14], r[15], r[16])) if r[11].strip() == "常驻" else "-"
+        tbl.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (sub, r[9].strip(), r[11].strip() or "-", rt or "/", r[17].strip() or "/", r[19].strip() or "/", avg_vc, avg_gb, resident))
+    lines.append("")
+    lines.extend(tbl)
+    if name == "filter-layout-ip-seg-stat-prc":
+        lines.append("")
+        lines.append("- 新平台（StarRocks）实测：7 天后台任务 99.7 分钟跑完，约 42.1 CPU 小时，约 4.2 GiB，返回 0 行（v1 写法）。来源 ACT-065；v2 写法没有同口径的耗时记录。")
+    return "\n".join(lines)
+
+
+def fence(text: str) -> str:
+    return "````sql\n" + text + "\n````"
+
+
+def main():
+    out = []
+    out.append("# 待上线服务：每个服务的 SQL 与旧平台资源\n")
+    out.append("生成日期：2026-12-04。范围：用户 2026-12-04 给出的 19 项（先给 17 项，去掉 `black-file-clean-cronjob`、`cipd-product-resource-monitor-prc`，加上 `topthreat_hot_stat`、`dashboard-stats-job`、`gnn-domain-hive-query-cronjob`、`ati-relations-loader-job`）。生成脚本：`scripts/build_launch_sql_resource_list.py`。\n")
+    out.append("## 读法\n")
+    out.append("- 旧 SQL 是旧平台（Hive/Trino）语句，取 `all.sql`（DEC-024 以 all.sql 为准）；`all.sql` 没有的三个服务取 917 梳理 CSV。里面的 `{DAY}` 等占位符是 `all.sql` 注释里解出的实验日期，不是生产调度参数。")
+    out.append("- StarRocks 语句是仓库里已有的版本，原样收录，没有重新转换或执行。没有的标「未转换」。已有的版本都只在本机合成数据上验证，除非下表另有用户确认记录。")
+    out.append("- 资源是旧平台 YARN 分配量（ARA），不是实际使用量，也不能换算成 StarRocks 资源。平均占用 = ARA ÷ 运行时间。917 的运行时间和 ARA 是单次示例，多语句任务只含 917 里列出的那几行。\n")
+    out.append("## 总览\n")
+    out.append("| # | 服务 | 旧 SQL | StarRocks 语句 | 运行期间平均占用（并行口径 vcore / GB） | 状态 |")
+    out.append("| --- | --- | --- | --- | --- | --- |")
+    body = []
+    for i, name in enumerate(SERVICES, 1):
+        src, sql = old_sql(name)
+        sr = [s for f, p in SR_SOURCES.get(name, []) for s in stmts(f, p)]
+        if name == "ctig-report-data-analysis-prc":
+            sr_label = "all.sql 内已是 StarRocks"
+        else:
+            sr_label = ("%d 段" % len(sr)) if sr else "未转换"
+        t = TSV.get(name)
+        res = "%s / %s" % (t["par_vc"], t["par_gb"]) if t else "无"
+        out.append("| %02d | `%s` | %s | %s | %s | %s |" % (i, name, ("有（" + src + "）") if sql else "无 SQL", sr_label, res, STATUS_NOTE[name]))
+        sec = ["\n---\n", "## %02d. `%s`\n" % (i, name), "状态：%s\n" % STATUS_NOTE[name], "### 旧平台资源\n", resource_block(name) + "\n"]
+        sec.append("### 旧 SQL（%s）\n" % (src or "无"))
+        sec.append(fence(sql) if sql else "917 梳理 CSV 和 `all.sql` 里都没有该任务的 SQL。\n")
+        sec.append("\n### StarRocks 语句\n")
+        if name == "ctig-report-data-analysis-prc":
+            sec.append("`all.sql` 里的 STAT_SQL 引擎标注为 StarRocks，已在上面的旧 SQL 中，不另有转换版本。用户确认已迁移，但迁移后实际使用的语句仓库里没有（DEC-034）。\n")
+        elif sr:
+            for label, text in sr:
+                sec.append("**%s**\n" % label)
+                sec.append(fence(text) + "\n")
+        else:
+            sec.append("未转换。\n")
+        body.extend(sec)
+    out.extend(body)
+    OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    print("wrote", OUT, len(out))
+
+
+if __name__ == "__main__":
+    main()
