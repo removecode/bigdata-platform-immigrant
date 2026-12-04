@@ -380,8 +380,19 @@ def fence(text: str) -> str:
     return "````sql\n" + text + "\n````"
 
 
+def joined_sql(name):
+    items = statements_of(name)
+    if not items:
+        return "无 SQL：Spark 加载任务，917 和 all.sql 里都没有该任务的 SQL"
+    parts = []
+    for k, (label, remark, q) in enumerate(items, 1):
+        tag = "-- [%d/%d] %s%s" % (k, len(items), label, "（%s）" % remark if remark else "")
+        parts.append(tag + "\n" + q.rstrip().rstrip(";") + ";")
+    return "\n\n".join(parts)
+
+
 def write_csv():
-    header = ["序号", "服务", "语句序号", "语句名称", "旧SQL", "备注", "调度时间", "单次运行时间", "StarRocks语句",
+    header = ["序号", "服务", "调度时间", "单次运行时间", "语句条数", "旧SQL", "StarRocks语句",
               "并行口径平均vcore", "并行口径平均GB", "顺序口径平均vcore", "顺序口径平均GB", "每天累计vcore小时", "每天累计GB小时",
               "每天运行次数", "资源备注", "状态与依据"]
     with OUT_CSV.open("w", encoding="utf-8-sig", newline="") as f:
@@ -392,12 +403,10 @@ def write_csv():
             sr_label = "all.sql 内已是 StarRocks" if name == "ctig-report-data-analysis-prc" else (("%d 段" % len(sr)) if sr else "未转换")
             t = TSV.get(name)
             res = [t["par_vc"], t["par_gb"], t["seq_vc"], t["seq_gb"], t["vch"], t["gbh"], t["runs"], t["note"]] if t else ["无"] * 7 + [""]
-            items = statements_of(name) or [("（无）", "", "无 SQL：Spark 加载任务，917 和 all.sql 里都没有该任务的 SQL")]
-            for k, (label, remark, q) in enumerate(items, 1):
-                first = k == 1
-                w.writerow([i, name, k, label, q, remark, schedule_text(name) if first else "", runtime_text(name) if first else "",
-                            sr_label if first else ""] + (res if first else [""] * 8) + [STATUS_NOTE[name] if first else ""])
-
+            sql = joined_sql(name)
+            assert len(sql) < 32000, (name, len(sql))
+            n = len(statements_of(name))
+            w.writerow([i, name, schedule_text(name), runtime_text(name), n, sql, sr_label] + res + [STATUS_NOTE[name]])
 
 def main():
     out = []
