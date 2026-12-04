@@ -40,7 +40,7 @@ FROM
           count(1) AS domain_num
    FROM
      (SELECT CASE
-                 WHEN url LIKE '%://%' THEN split_part(split_part(url, '//', 2), '/', 1)
+                 WHEN instr(url, '://') > 0 THEN split_part(split_part(url, '//', 2), '/', 1)
                  ELSE split_part(url, '/', 1)
              END AS domain,
              deviceid AS devid
