@@ -56,6 +56,7 @@ SR_SOURCES = {
     "top-visit-host-produce-job": [(MIGRATABLE, r"top-visit-host-produce-job")],
     "attack-ip-analysis-cronjob": [
         ("outputs/attack-ip-af-rule-network-security-starrocks.sql", None),
+        ("outputs/attack-ip-af-rule-network-security-starrocks-const.sql", None),
         (MIGRATABLE, r"attack-ip-analysis-cronjob"),
     ],
     "topthreat_hot_stat": [(MIGRATABLE, r"topthreat_hot_stat")],
@@ -77,7 +78,7 @@ STATUS_NOTE = {
     "ctig-report-data-analysis-prc": "917：保留。用户确认已迁移（DEC-034，含义未说明）。all.sql 里的 STAT_SQL 引擎已是 StarRocks",
     "ti-ip-detection-send-prc": "917：待确认。Go 应用，SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句",
     "top-visit-host-produce-job": "917：保留。3 条非设备语句用户确认跑成功（ACT-055）；3 条 BY_DEVICE 变体未转换",
-    "attack-ip-analysis-cronjob": "917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a、5b、wiki；1b–1d、3a、3b、4、5a 未转换",
+    "attack-ip-analysis-cronjob": "917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a（含无 custom_upload 表的常量版）、5b、wiki；1b–1d、3a、3b、4、5a 未转换",
     "topthreat_hot_stat": "917：保留。用户确认执行通过（ACT-054）",
     "dashboard-stats-job": "917：保留。已转换（本机验证），无用户确认记录",
     "gnn-domain-hive-query-cronjob": "917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句",
