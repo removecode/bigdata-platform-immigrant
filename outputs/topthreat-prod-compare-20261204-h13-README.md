@@ -35,3 +35,5 @@ SET time_zone = '+08:00';
 **catalog**：均写 `paimon.csc` / `paimon.sodl`；若你环境无 paimon 前缀，去掉即可。
 
 **对比键**：domain/url/md5 + `devid`；指标 `*_num`。各执行 3 条（黑域名、黑文件、黑 URL）。
+
+**查询端报错 `not enough arguments for format string`**：SQL-A 已把 `LIKE '%://%'` 改成 `instr(url, '://') > 0`（与「是否带协议」判断等价）。若 YAML 里仍写 `LIKE '%://%'`，在经 MySQLdb 的路径上需改成 `%%` 或 `instr`。
