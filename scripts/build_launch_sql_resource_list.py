@@ -121,7 +121,7 @@ def service_rows(name: str):
     for r in ROWS917[2:]:
         r = r + [""] * 40
         if r[0].strip():
-            cur = r[0].strip()
+            cur = r[0].strip().lstrip("*")
         if cur == name:
             res.append(r)
     return res
@@ -136,6 +136,102 @@ def old_sql(name: str):
         return None, None
     parts = ["-- %s（917 梳理 CSV 第 %d 行）\n%s" % (u["sub"].strip(), u["line"], u["sql"]) for u in units]
     return "917 梳理 CSV（all.sql 不含该任务）", "\n\n".join(parts)
+
+
+WEEKDAY = {"0": "日", "7": "日", "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六"}
+
+
+def hhmm(h: str, m: str) -> str:
+    return "%02d:%02d" % (int(h), int(m))
+
+
+def cron_text(c: str) -> str:
+    c = c.strip()
+    if c == "常驻":
+        return "常驻进程，持续运行"
+    if c in ("", "/"):
+        return "917 没有记录调度时间"
+    if c == "？":
+        return "917 写的是「？」，调度不明"
+    p = c.split()
+    if len(p) != 5:
+        return "917 原文「%s」，无法按 cron 解读" % c
+    mi, hr, dom, mon, dow = p
+    if mon != "*":
+        return "cron `%s`（含月份限制），未转换" % c
+    if mi.startswith("*/") and hr == dom == dow == "*":
+        return "每 %s 分钟一次" % mi[2:]
+    if mi.isdigit() and hr == "*" and dom == "*" and dow == "*":
+        return "每小时一次，在每小时的第 %d 分钟" % int(mi)
+    times = None
+    if mi.isdigit() and re.fullmatch(r"\d+(,\d+)*", hr):
+        times = "、".join(hhmm(h, mi) for h in hr.split(","))
+    if times and dom == "*" and dow == "*":
+        return "每天 %s" % times
+    if times and dom == "*" and dow in WEEKDAY:
+        return "每周%s %s" % (WEEKDAY[dow], times)
+    if times and dow == "*" and dom.isdigit():
+        return "每月 %d 日 %s" % (int(dom), times)
+    return "cron `%s`，未转换" % c
+
+
+def dur_text(sec) -> str:
+    if sec is None:
+        return "917 没有记录"
+    sec = int(round(sec))
+    h, rem = divmod(sec, 3600)
+    m, s = divmod(rem, 60)
+    parts = []
+    if h:
+        parts.append("%d 小时" % h)
+    if m:
+        parts.append("%d 分" % m)
+    if s or not parts:
+        parts.append("%d 秒" % s)
+    return " ".join(parts)
+
+
+SCHED_EXTRA = {
+    "filter-layout-ip-seg-stat-prc": "用户 2026-10-17 说明每天运行（DEC-024）",
+    "ti-ip-detection-send-prc": "all.sql L938 注释写的调度是 `*/10 * * * *`，即每 10 分钟一次，与 917 不一致，未核实哪个对",
+    "topthreat_hot_stat": "取数窗口是调度时间往前 2 小时（all.sql 注释：`coord:nominalTime() - 2HOUR`）",
+    "cert-app-samplesync-job": "按 917 原文 `0 0 3 * *` 解读，未核实",
+}
+
+
+def schedule_text(name: str) -> str:
+    rows = service_rows(name)
+    groups = {}
+    for r in rows:
+        v = r[11].strip()
+        if v and v not in ("/",):
+            groups.setdefault(v, []).append((r[4] or "").strip().replace("\n", " "))
+    if not groups:
+        txt = cron_text("")
+    elif len(groups) == 1:
+        v = next(iter(groups))
+        txt = cron_text(v)
+    else:
+        txt = "；".join("%s：%s" % ("、".join(x for x in subs if x) or "其余子任务", cron_text(v)) for v, subs in groups.items())
+    if name in SCHED_EXTRA:
+        txt += "。" + SCHED_EXTRA[name]
+    return txt
+
+
+def runtime_text(name: str) -> str:
+    t = TSV.get(name)
+    if t:
+        par, seq = float(t["par_s"]), float(t["seq_s"])
+        if abs(par - seq) < 1:
+            return dur_text(par)
+        return "最长子任务 %s；各子任务合计 %s" % (dur_text(par), dur_text(seq))
+    secs = [parse_rt(r[20]) for r in service_rows(name)]
+    secs = [x for x in secs if x]
+    if not secs:
+        return "917 没有记录"
+    if len(secs) == 1:
+        return dur_text(secs[0])
+    return "最长子任务 %s；各子任务合计 %s" % (dur_text(max(secs)), dur_text(sum(secs)))
 
 
 def resource_block(name: str) -> str:
@@ -158,12 +254,15 @@ def resource_block(name: str) -> str:
         avg_vc = "%.1f" % (vc / sec) if (vc is not None and sec) else "/"
         avg_gb = "%.1f" % (mb / sec / 1024) if (mb is not None and sec) else "/"
         resident = " / ".join(x.strip() or "-" for x in (r[13], r[14], r[15], r[16])) if r[11].strip() == "常驻" else "-"
-        tbl.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (sub, r[9].strip(), r[11].strip() or "-", rt or "/", r[17].strip() or "/", r[19].strip() or "/", avg_vc, avg_gb, resident))
+        tbl.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (sub, r[9].strip(), r[11].strip() or "-", dur_text(sec) if sec else "/", r[17].strip() or "/", r[19].strip() or "/", avg_vc, avg_gb, resident))
     lines.append("")
     lines.extend(tbl)
     if name == "active-domain-elt-job":
         lines.append("")
         lines.append("- 注意：917 第 94 行子任务名写 INFO_EXIST_CHECK_SQL，但它的语句列是 ACTIVE_DOMAIN 主查询（`WITH black_dns AS ...`）；第 95 行子任务名写 ACTIVE_DOMAIN_SQL，语句列却是存在性检查。ARA 在第 94 行，推断属于主查询。917 的 Application 列为空，无法核实。见 ACT-104。")
+    if name == "attack-ip-analysis-cronjob":
+        lines.append("")
+        lines.append("- 注意：上表「平均」列是按本行运行时间直接相除，af_rule 一行（571.5 vcore）因此偏高。917 的 ARA 更可能是子任务级汇总（ACT-098，推断），汇总表按子任务下全部语句的运行时间之和计算（af_rule 为 2 分 8 秒 + 39 分 23 秒 + 3 分 42 秒 + 2 分 19 秒），所以上面的 234.8 vcore 和 944.6 GB 用的是汇总口径。seclog 运行时间缺失，不进平均。")
     if name == "filter-layout-ip-seg-stat-prc":
         lines.append("")
         lines.append("- 新平台（StarRocks）实测：7 天后台任务 99.7 分钟跑完，约 42.1 CPU 小时，约 4.2 GiB，返回 0 行（v1 写法）。来源 ACT-065；v2 写法没有同口径的耗时记录。")
@@ -181,10 +280,10 @@ def main():
     out.append("## 读法\n")
     out.append("- 旧 SQL 是旧平台（Hive/Trino）语句，取 `all.sql`（DEC-024 以 all.sql 为准）；`all.sql` 没有的三个服务取 917 梳理 CSV。里面的 `{DAY}` 等占位符是 `all.sql` 注释里解出的实验日期，不是生产调度参数。")
     out.append("- StarRocks 语句是仓库里已有的版本，原样收录，没有重新转换或执行。没有的标「未转换」。已有的版本都只在本机合成数据上验证，除非下表另有用户确认记录。")
-    out.append("- 资源是旧平台 YARN 分配量（ARA），不是实际使用量，也不能换算成 StarRocks 资源。平均占用 = ARA ÷ 运行时间。917 的运行时间和 ARA 是单次示例，多语句任务只含 917 里列出的那几行。\n")
+    out.append("- 调度时间取 917 的「调度时间」列，转成自然语言；917 没写时区，按旧平台调度机时区理解，时区材料未提供。917 的调度写在服务级，同一服务的子任务共用。运行时间取 917 的单次示例。\n- 资源是旧平台 YARN 分配量（ARA），不是实际使用量，也不能换算成 StarRocks 资源。平均占用 = ARA ÷ 运行时间。917 的运行时间和 ARA 是单次示例，多语句任务只含 917 里列出的那几行。\n")
     out.append("## 总览\n")
-    out.append("| # | 服务 | 旧 SQL | StarRocks 语句 | 运行期间平均占用（并行口径 vcore / GB） | 状态 |")
-    out.append("| --- | --- | --- | --- | --- | --- |")
+    out.append("| # | 服务 | 调度时间 | 单次运行时间 | 旧 SQL | StarRocks 语句 | 运行期间平均占用（并行口径 vcore / GB） | 状态 |")
+    out.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
     body = []
     for i, name in enumerate(SERVICES, 1):
         src, sql = old_sql(name)
@@ -195,8 +294,8 @@ def main():
             sr_label = ("%d 段" % len(sr)) if sr else "未转换"
         t = TSV.get(name)
         res = "%s / %s" % (t["par_vc"], t["par_gb"]) if t else "无"
-        out.append("| %02d | `%s` | %s | %s | %s | %s |" % (i, name, ("有（" + src + "）") if sql else "无 SQL", sr_label, res, STATUS_NOTE[name]))
-        sec = ["\n---\n", "## %02d. `%s`\n" % (i, name), "状态：%s\n" % STATUS_NOTE[name], "### 旧平台资源\n", resource_block(name) + "\n"]
+        out.append("| %02d | `%s` | %s | %s | %s | %s | %s | %s |" % (i, name, schedule_text(name), runtime_text(name), ("有（" + src + "）") if sql else "无 SQL", sr_label, res, STATUS_NOTE[name]))
+        sec = ["\n---\n", "## %02d. `%s`\n" % (i, name), "状态：%s\n" % STATUS_NOTE[name], "调度时间：%s\n" % schedule_text(name), "单次运行时间：%s\n" % runtime_text(name), "### 旧平台资源\n", resource_block(name) + "\n"]
         sec.append("### 旧 SQL（%s）\n" % (src or "无"))
         sec.append(fence(sql) if sql else "917 梳理 CSV 和 `all.sql` 里都没有该任务的 SQL。\n")
         sec.append("\n### StarRocks 语句\n")

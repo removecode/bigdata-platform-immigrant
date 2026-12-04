@@ -6,31 +6,32 @@
 
 - 旧 SQL 是旧平台（Hive/Trino）语句，取 `all.sql`（DEC-024 以 all.sql 为准）；`all.sql` 没有的三个服务取 917 梳理 CSV。里面的 `{DAY}` 等占位符是 `all.sql` 注释里解出的实验日期，不是生产调度参数。
 - StarRocks 语句是仓库里已有的版本，原样收录，没有重新转换或执行。没有的标「未转换」。已有的版本都只在本机合成数据上验证，除非下表另有用户确认记录。
+- 调度时间取 917 的「调度时间」列，转成自然语言；917 没写时区，按旧平台调度机时区理解，时区材料未提供。917 的调度写在服务级，同一服务的子任务共用。运行时间取 917 的单次示例。
 - 资源是旧平台 YARN 分配量（ARA），不是实际使用量，也不能换算成 StarRocks 资源。平均占用 = ARA ÷ 运行时间。917 的运行时间和 ARA 是单次示例，多语句任务只含 917 里列出的那几行。
 
 ## 总览
 
-| # | 服务 | 旧 SQL | StarRocks 语句 | 运行期间平均占用（并行口径 vcore / GB） | 状态 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | `filter-layout-ip-seg-stat-prc` | 有（all.sql L2–L46） | 1 段 | 121.7 / 486.7 | 917：保留。用户确认已迁移（DEC-033，含义未说明）；v2 写法用户确认能执行（ACT-068） |
-| 02 | `domain-heat-stats-cron-job` | 有（all.sql L47–L139） | 4 段 | 45.6 / 182.8 | 917：保留。SQL 已改读合并表（ACT-089），仅本机验证 |
-| 03 | `cert-app-samplesync-country-job` | 有（all.sql L140–L178） | 未转换 | 无 | 917：保留。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句 |
-| 04 | `cert-app-samplesync-job` | 有（all.sql L179–L212） | 未转换 | 无 | 917：待确认。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句 |
-| 05 | `ati-pdns-cache-job` | 有（all.sql L213–L254） | 未转换 | 2.1 / 8.5 | 917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句 |
-| 06 | `ti-hot-data-detection-fusing-prc` | 有（all.sql L255–L277） | 未转换 | 无 | 917：待确认。SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句 |
-| 07 | `domain-hit-devnum-cronjob` | 有（all.sql L278–L294） | 1 段 | 19.6 / 78.6 | 917：保留。SQL 已改读合并表（ACT-089），仅本机验证 |
-| 08 | `ip-security-log-etl-prc` | 有（all.sql L326–L356） | 1 段 | 6.4 / 25.8 | 917：保留。用户确认执行通过（ACT-051） |
-| 09 | `active-domain-elt-job` | 有（all.sql L357–L447） | 3 段 | 126.2 / 509.0 | 917：保留。SQL 已改读合并表（ACT-089），仅本机验证 |
-| 10 | `domain-security-log-etl-prc` | 有（all.sql L448–L493） | 2 段 | 86.8 / 350.7 | 917：保留。用户确认执行通过（ACT-053） |
-| 11 | `black-ti-context-produce-prc` | 有（all.sql L494–L824） | 4 段 | 69.4 / 297.1 | 917：保留。DEC-030：ATTACK_IP_ACTIVE_STAT_SQL、MD5_ACTIVE_STAT_SQL 已标可下线（下面旧 SQL 里仍含这两条）；md5 存在性检查暂缓（DEC-032） |
-| 12 | `ctig-report-data-analysis-prc` | 有（all.sql L825–L924） | all.sql 内已是 StarRocks | 无 | 917：保留。用户确认已迁移（DEC-034，含义未说明）。all.sql 里的 STAT_SQL 引擎已是 StarRocks |
-| 13 | `ti-ip-detection-send-prc` | 有（all.sql L925–L956） | 未转换 | 无 | 917：待确认。Go 应用，SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句 |
-| 14 | `top-visit-host-produce-job` | 有（all.sql L957–L1050） | 3 段 | 62.1 / 240.4 | 917：保留。3 条非设备语句用户确认跑成功（ACT-055）；3 条 BY_DEVICE 变体未转换 |
-| 15 | `attack-ip-analysis-cronjob` | 有（all.sql L1157–L1982） | 4 段 | 234.8 / 944.6 | 917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a（含无 custom_upload 表的常量版）、5b、wiki；1b–1d、3a、3b、4、5a 未转换 |
-| 16 | `topthreat_hot_stat` | 有（all.sql L1983–L2224） | 3 段 | 202.8 / 819.3 | 917：保留。用户确认执行通过（ACT-054） |
-| 17 | `dashboard-stats-job` | 有（917 梳理 CSV（all.sql 不含该任务）） | 5 段 | 128.1 / 522.7 | 917：保留。已转换（本机验证），无用户确认记录 |
-| 18 | `gnn-domain-hive-query-cronjob` | 有（917 梳理 CSV（all.sql 不含该任务）） | 未转换 | 13.0 / 52.4 | 917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句 |
-| 19 | `ati-relations-loader-job` | 无 SQL | 未转换 | 10.4 / 29.4 | 917：保留。Spark 加载任务，917 里没有 SQL；输出点表 csc.ods_csc_ioc_vertex、边表 csc.ods_csc_ioc_edge（DEC-007、DEC-008） |
+| # | 服务 | 调度时间 | 单次运行时间 | 旧 SQL | StarRocks 语句 | 运行期间平均占用（并行口径 vcore / GB） | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | `filter-layout-ip-seg-stat-prc` | 917 没有记录调度时间。用户 2026-10-17 说明每天运行（DEC-024） | 2 小时 19 分 36 秒 | 有（all.sql L2–L46） | 1 段 | 121.7 / 486.7 | 917：保留。用户确认已迁移（DEC-033，含义未说明）；v2 写法用户确认能执行（ACT-068） |
+| 02 | `domain-heat-stats-cron-job` | 每天 01:05 | 最长子任务 1 小时 18 分 19 秒；各子任务合计 3 小时 42 分 50 秒 | 有（all.sql L47–L139） | 4 段 | 45.6 / 182.8 | 917：保留。SQL 已改读合并表（ACT-089），仅本机验证 |
+| 03 | `cert-app-samplesync-country-job` | 每周一 04:00 | 10 分 48 秒 | 有（all.sql L140–L178） | 未转换 | 无 | 917：保留。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句 |
+| 04 | `cert-app-samplesync-job` | 每月 3 日 00:00。按 917 原文 `0 0 3 * *` 解读，未核实 | 917 没有记录 | 有（all.sql L179–L212） | 未转换 | 无 | 917：待确认。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句 |
+| 05 | `ati-pdns-cache-job` | 每天 01:06 | 1 小时 12 分 11 秒 | 有（all.sql L213–L254） | 未转换 | 2.1 / 8.5 | 917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句 |
+| 06 | `ti-hot-data-detection-fusing-prc` | 每小时一次，在每小时的第 5 分钟 | 917 没有记录 | 有（all.sql L255–L277） | 未转换 | 无 | 917：待确认。SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句 |
+| 07 | `domain-hit-devnum-cronjob` | 每天 09:00 | 59 分 10 秒 | 有（all.sql L278–L294） | 1 段 | 19.6 / 78.6 | 917：保留。SQL 已改读合并表（ACT-089），仅本机验证 |
+| 08 | `ip-security-log-etl-prc` | 917 没有记录调度时间 | 1 小时 12 分 15 秒 | 有（all.sql L326–L356） | 1 段 | 6.4 / 25.8 | 917：保留。用户确认执行通过（ACT-051） |
+| 09 | `active-domain-elt-job` | 每天 01:00 | 2 分 51 秒 | 有（all.sql L357–L447） | 3 段 | 126.2 / 509.0 | 917：保留。SQL 已改读合并表（ACT-089），仅本机验证 |
+| 10 | `domain-security-log-etl-prc` | 917 没有记录调度时间 | 3 分 47 秒 | 有（all.sql L448–L493） | 2 段 | 86.8 / 350.7 | 917：保留。用户确认执行通过（ACT-053） |
+| 11 | `black-ti-context-produce-prc` | 917 没有记录调度时间 | 最长子任务 12 分 12 秒；各子任务合计 17 分 39 秒 | 有（all.sql L494–L824） | 4 段 | 69.4 / 297.1 | 917：保留。DEC-030：ATTACK_IP_ACTIVE_STAT_SQL、MD5_ACTIVE_STAT_SQL 已标可下线（下面旧 SQL 里仍含这两条）；md5 存在性检查暂缓（DEC-032） |
+| 12 | `ctig-report-data-analysis-prc` | 917 没有记录调度时间 | 917 没有记录 | 有（all.sql L825–L924） | all.sql 内已是 StarRocks | 无 | 917：保留。用户确认已迁移（DEC-034，含义未说明）。all.sql 里的 STAT_SQL 引擎已是 StarRocks |
+| 13 | `ti-ip-detection-send-prc` | 每小时一次，在每小时的第 1 分钟。all.sql L938 注释写的调度是 `*/10 * * * *`，即每 10 分钟一次，与 917 不一致，未核实哪个对 | 917 没有记录 | 有（all.sql L925–L956） | 未转换 | 无 | 917：待确认。Go 应用，SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句 |
+| 14 | `top-visit-host-produce-job` | 每天 03:05 | 最长子任务 1 小时 24 分 18 秒；各子任务合计 2 小时 42 分 | 有（all.sql L957–L1050） | 3 段 | 62.1 / 240.4 | 917：保留。3 条非设备语句用户确认跑成功（ACT-055）；3 条 BY_DEVICE 变体未转换 |
+| 15 | `attack-ip-analysis-cronjob` | 每天 03:30 | 最长子任务 47 分 32 秒；各子任务合计 1 小时 27 分 34 秒 | 有（all.sql L1157–L1982） | 4 段 | 234.8 / 944.6 | 917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a（含无 custom_upload 表的常量版）、5b、wiki；1b–1d、3a、3b、4、5a 未转换 |
+| 16 | `topthreat_hot_stat` | 每小时一次，在每小时的第 7 分钟。取数窗口是调度时间往前 2 小时（all.sql 注释：`coord:nominalTime() - 2HOUR`） | 最长子任务 3 分 48 秒；各子任务合计 10 分 36 秒 | 有（all.sql L1983–L2224） | 3 段 | 202.8 / 819.3 | 917：保留。用户确认执行通过（ACT-054） |
+| 17 | `dashboard-stats-job` | 每小时一次，在每小时的第 1 分钟 | 最长子任务 2 分 55 秒；各子任务合计 7 分 27 秒 | 有（917 梳理 CSV（all.sql 不含该任务）） | 5 段 | 128.1 / 522.7 | 917：保留。已转换（本机验证），无用户确认记录 |
+| 18 | `gnn-domain-hive-query-cronjob` | 每小时一次，在每小时的第 30 分钟 | 11 分 30 秒 | 有（917 梳理 CSV（all.sql 不含该任务）） | 未转换 | 13.0 / 52.4 | 917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句 |
+| 19 | `ati-relations-loader-job` | load_tag2hive、load_edge2hive：常驻进程，持续运行；AtiRelationsLoader-iocEdges、AtiRelationsLoader-iocTags：每小时一次，在每小时的第 6 分钟 | 最长子任务 1 分 39 秒；各子任务合计 3 分 13 秒 | 无 SQL | 未转换 | 10.4 / 29.4 | 917：保留。Spark 加载任务，917 里没有 SQL；输出点表 csc.ods_csc_ioc_vertex、边表 csc.ods_csc_ioc_edge（DEC-007、DEC-008） |
 
 ---
 
@@ -38,13 +39,17 @@
 
 状态：917：保留。用户确认已迁移（DEC-033，含义未说明）；v2 写法用户确认能执行（ACT-068）
 
+调度时间：917 没有记录调度时间。用户 2026-10-17 说明每天运行（DEC-024）
+
+单次运行时间：2 小时 19 分 36 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 121.7 vcore / 486.7 GB，顺序口径 121.7 vcore / 486.7 GB；每天累计 283.1 vcore·小时、1132.5 GB·小时；调度 `917 无调度时间`，每天 1 次。备注：917 无调度时间
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| hive_sql | tez | / | 2hrs, 19mins, 36sec | 4174666032 | 1019032 | 121.7 | 486.7 | - |
+| hive_sql | tez | / | 2 小时 19 分 36 秒 | 4174666032 | 1019032 | 121.7 | 486.7 | - |
 
 - 新平台（StarRocks）实测：7 天后台任务 99.7 分钟跑完，约 42.1 CPU 小时，约 4.2 GiB，返回 0 行（v1 写法）。来源 ACT-065；v2 写法没有同口径的耗时记录。
 
@@ -159,15 +164,19 @@ WHERE day_unique >= 5
 
 状态：917：保留。SQL 已改读合并表（ACT-089），仅本机验证
 
+调度时间：每天 01:05
+
+单次运行时间：最长子任务 1 小时 18 分 19 秒；各子任务合计 3 小时 42 分 50 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 45.6 vcore / 182.8 GB，顺序口径 15.3 vcore / 61.4 GB；每天累计 56.8 vcore·小时、227.9 GB·小时；调度 `5 1 * * *`，每天 1 次。备注：third_level 与 cloud_domain 数值完全相同，疑似抄错
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| cloud_domain.sql | tez | 5 1 * * * | 1hrs, 18mins, 19sec | 312122071 | 75985 | 16.2 | 64.9 | - |
-| second_level_domain.sql | tez | - | 1hrs, 6mins, 12sec | 215927423 | 52616 | 13.2 | 53.1 | - |
-| third_level_domain.sql | tez | - | 1hrs, 18mins, 19sec | 312122071 | 75985 | 16.2 | 64.9 | - |
+| cloud_domain.sql | tez | 5 1 * * * | 1 小时 18 分 19 秒 | 312122071 | 75985 | 16.2 | 64.9 | - |
+| second_level_domain.sql | tez | - | 1 小时 6 分 12 秒 | 215927423 | 52616 | 13.2 | 53.1 | - |
+| third_level_domain.sql | tez | - | 1 小时 18 分 19 秒 | 312122071 | 75985 | 16.2 | 64.9 | - |
 
 ### 旧 SQL（all.sql L47–L139）
 
@@ -388,13 +397,17 @@ GROUP BY domain;
 
 状态：917：保留。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句
 
+调度时间：每周一 04:00
+
+单次运行时间：10 分 48 秒
+
 ### 旧平台资源
 
 - 汇总表没有该服务：917 里没有可用的 ARA 或运行时间（见下表）。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| / | tez | 0 4 * * 1 | 10mins, 48sec | 128941948 | 31329 | 48.3 | 194.3 | - |
+| / | tez | 0 4 * * 1 | 10 分 48 秒 | 128941948 | 31329 | 48.3 | 194.3 | - |
 
 ### 旧 SQL（all.sql L140–L178）
 
@@ -450,6 +463,10 @@ LIMIT 2000
 ## 04. `cert-app-samplesync-job`
 
 状态：917：待确认。DEC-032 暂缓（依赖 hashinfo 表）。无 StarRocks 语句
+
+调度时间：每月 3 日 00:00。按 917 原文 `0 0 3 * *` 解读，未核实
+
+单次运行时间：917 没有记录
 
 ### 旧平台资源
 
@@ -509,13 +526,17 @@ LIMIT 4100
 
 状态：917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句
 
+调度时间：每天 01:06
+
+单次运行时间：1 小时 12 分 11 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 2.1 vcore / 8.5 GB，顺序口径 2.1 vcore / 8.5 GB；每天累计 2.5 vcore·小时、10.2 GB·小时；调度 `6 1 * * *`，每天 1 次。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| / | tez | 6 1 * * * | 1hrs, 12mins, 11sec | 37662952 | 9169 | 2.1 | 8.5 | - |
+| / | tez | 6 1 * * * | 1 小时 12 分 11 秒 | 37662952 | 9169 | 2.1 | 8.5 | - |
 
 ### 旧 SQL（all.sql L213–L254）
 
@@ -575,6 +596,10 @@ SELECT key AS domain FROM csc.ods_csc_ioc_vertex WHERE graph_type='Domain' AND d
 
 状态：917：待确认。SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句
 
+调度时间：每小时一次，在每小时的第 5 分钟
+
+单次运行时间：917 没有记录
+
 ### 旧平台资源
 
 - 汇总表没有该服务：917 里没有可用的 ARA 或运行时间（见下表）。
@@ -622,13 +647,17 @@ SELECT fileMd5, deviceId, virusName FROM sodl.handle_info_log WHERE formatDateTi
 
 状态：917：保留。SQL 已改读合并表（ACT-089），仅本机验证
 
+调度时间：每天 09:00
+
+单次运行时间：59 分 10 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 19.6 vcore / 78.6 GB，顺序口径 19.6 vcore / 78.6 GB；每天累计 19.3 vcore·小时、77.5 GB·小时；调度 `0 9 * * *`，每天 1 次。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| hive_sql | tez | 0 9 * * * | 59mins, 10sec | 285682979 | 69606 | 19.6 | 78.6 | - |
+| hive_sql | tez | 0 9 * * * | 59 分 10 秒 | 285682979 | 69606 | 19.6 | 78.6 | - |
 
 ### 旧 SQL（all.sql L278–L294）
 
@@ -687,13 +716,17 @@ LIMIT 15000000;
 
 状态：917：保留。用户确认执行通过（ACT-051）
 
+调度时间：917 没有记录调度时间
+
+单次运行时间：1 小时 12 分 15 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 6.4 vcore / 25.8 GB，顺序口径 6.4 vcore / 25.8 GB；每天累计 7.7 vcore·小时、31.1 GB·小时；调度 `917 无调度时间`，每天 1 次。备注：917 无调度时间
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| / | tez | / | 1hrs, 12mins, 15sec | 114652903 | 27861 | 6.4 | 25.8 | - |
+| / | tez | / | 1 小时 12 分 15 秒 | 114652903 | 27861 | 6.4 | 25.8 | - |
 
 ### 旧 SQL（all.sql L326–L356）
 
@@ -762,13 +795,17 @@ limit 100000;
 
 状态：917：保留。SQL 已改读合并表（ACT-089），仅本机验证
 
+调度时间：每天 01:00
+
+单次运行时间：2 分 51 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 126.2 vcore / 509.0 GB，顺序口径 126.2 vcore / 509.0 GB；每天累计 6.0 vcore·小时、24.2 GB·小时；调度 `0 1 * * *`，每天 1 次。备注：917 第 94 行子任务标 INFO_EXIST_CHECK_SQL，但语句列是 ACTIVE_DOMAIN 主查询；第 95 行反过来。ARA 在第 94 行，推断属于主查询（ACT-104 更正 ACT-099）
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| INFO_EXIST_CHECK_SQL | tez | 0 1 * * * | 2mins, 51sec | 89125447 | 21572 | 126.2 | 509.0 | - |
+| INFO_EXIST_CHECK_SQL | tez | 0 1 * * * | 2 分 51 秒 | 89125447 | 21572 | 126.2 | 509.0 | - |
 | ACTIVE_DOMAIN_SQL | tez | / | / | / | / | / | / | - |
 
 - 注意：917 第 94 行子任务名写 INFO_EXIST_CHECK_SQL，但它的语句列是 ACTIVE_DOMAIN 主查询（`WITH black_dns AS ...`）；第 95 行子任务名写 ACTIVE_DOMAIN_SQL，语句列却是存在性检查。ARA 在第 94 行，推断属于主查询。917 的 Application 列为空，无法核实。见 ACT-104。
@@ -952,13 +989,17 @@ GROUP BY blackdns,
 
 状态：917：保留。用户确认执行通过（ACT-053）
 
+调度时间：917 没有记录调度时间
+
+单次运行时间：3 分 47 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 86.8 vcore / 350.7 GB，顺序口径 86.8 vcore / 350.7 GB；每天累计 5.5 vcore·小时、22.1 GB·小时；调度 `917 无调度时间`，每天 1 次。备注：只含 EXTRACT 语句，INFO_EXIST_CHECK 无数据
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| DOMAIN_SECURITY_LOG_EXTRACT_SQL | tez | / | 3mins, 47sec | 81530103 | 19696 | 86.8 | 350.7 | - |
+| DOMAIN_SECURITY_LOG_EXTRACT_SQL | tez | / | 3 分 47 秒 | 81530103 | 19696 | 86.8 | 350.7 | - |
 | INFO_EXIST_CHECK_SQL | tez | / | / | / | / | / | / | - |
 
 ### 旧 SQL（all.sql L448–L493）
@@ -1058,16 +1099,20 @@ GROUP BY DOMAIN;
 
 状态：917：保留。DEC-030：ATTACK_IP_ACTIVE_STAT_SQL、MD5_ACTIVE_STAT_SQL 已标可下线（下面旧 SQL 里仍含这两条）；md5 存在性检查暂缓（DEC-032）
 
+调度时间：917 没有记录调度时间
+
+单次运行时间：最长子任务 12 分 12 秒；各子任务合计 17 分 39 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 69.4 vcore / 297.1 GB，顺序口径 41.7 vcore / 179.4 GB；每天累计 12.3 vcore·小时、52.8 GB·小时；调度 `917 无调度时间`，每天 1 次。备注：只含 C2_IP、DOMAIN 两条；ATTACK_IP、INFO_EXIST_CHECK 无数据；MD5 已退役
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C2_IP_ACTIVE_STAT_SQL | tez | - | 5mins, 27sec | 22758744 | 5390 | 16.5 | 68.0 | - |
+| C2_IP_ACTIVE_STAT_SQL | tez | - | 5 分 27 秒 | 22758744 | 5390 | 16.5 | 68.0 | - |
 | ATTACK_IP_ACTIVE_STAT_SQL | tez | - | / | / | / | / | / | - |
-| DOMAIN_ACTIVE_STAT_SQL | tez | - | 12mins, 12sec | 171744573 | 38742 | 52.9 | 229.1 | - |
-| MD5_ACTIVE_STAT_SQL | tez | - | 27mins, 26sec | 23548996 | 5617 | 3.4 | 14.0 | - |
+| DOMAIN_ACTIVE_STAT_SQL | tez | - | 12 分 12 秒 | 171744573 | 38742 | 52.9 | 229.1 | - |
+| MD5_ACTIVE_STAT_SQL | tez | - | 27 分 26 秒 | 23548996 | 5617 | 3.4 | 14.0 | - |
 | INFO_EXIST_CHECK_SQL | tez | - | / | / | / | / | / | - |
 
 ### 旧 SQL（all.sql L494–L824）
@@ -1577,6 +1622,10 @@ GROUP BY ds.domain, ds.deleted_time;
 
 状态：917：保留。用户确认已迁移（DEC-034，含义未说明）。all.sql 里的 STAT_SQL 引擎已是 StarRocks
 
+调度时间：917 没有记录调度时间
+
+单次运行时间：917 没有记录
+
 ### 旧平台资源
 
 - 汇总表没有该服务：917 里没有可用的 ARA 或运行时间（见下表）。
@@ -1701,6 +1750,10 @@ FROM (
 
 状态：917：待确认。Go 应用，SQL 是 ClickHouse HTTP 查询（all.sql 注释），不是 Hive/Trino，917 无 YARN 数据。无 StarRocks 语句
 
+调度时间：每小时一次，在每小时的第 1 分钟。all.sql L938 注释写的调度是 `*/10 * * * *`，即每 10 分钟一次，与 917 不一致，未核实哪个对
+
+单次运行时间：917 没有记录
+
 ### 旧平台资源
 
 - 汇总表没有该服务：917 里没有可用的 ARA 或运行时间（见下表）。
@@ -1757,12 +1810,22 @@ WHERE
 
 状态：917：保留。3 条非设备语句用户确认跑成功（ACT-055）；3 条 BY_DEVICE 变体未转换
 
+调度时间：每天 03:05
+
+单次运行时间：最长子任务 1 小时 24 分 18 秒；各子任务合计 2 小时 42 分
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 62.1 vcore / 240.4 GB，顺序口径 20.6 vcore / 78.0 GB；每天累计 55.6 vcore·小时、210.6 GB·小时；调度 `5 3 * * *`，每天 1 次。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DNS_LOG_STAT_SQL | tez | 5 3 * * * | 1 小时 24 分 18 秒 | 206765545 | 61338 | 12.1 | 39.9 | - |
+| DNS_LOG_STAT_SQL_BY_DEVICE | tez | - | 50 分 18 秒 | / | / | / | / | - |
+| IP_LOG_STAT_SQL | tez | - | 50 分 18 秒 | 509969502 | 124186 | 41.1 | 165.0 | - |
+| IP_LOG_STAT_SQL_BY_DEVICE | tez | - | / | / | / | / | / | - |
+| URL_LOG_STAT_SQL | tez | - | 27 分 24 秒 | 59697052 | 14526 | 8.8 | 35.5 | - |
+| URL_LOG_STAT_SQL_BY_DEVICE | tez | - | / | / | / | / | / | - |
 
 ### 旧 SQL（all.sql L957–L1050）
 
@@ -1936,12 +1999,30 @@ GROUP BY host;
 
 状态：917：保留。DEC-029：af_skyeye 子任务（SUB-JOB 2/6）已标可下线（下面旧 SQL 里仍含）。已转换 1a（含无 custom_upload 表的常量版）、5b、wiki；1b–1d、3a、3b、4、5a 未转换
 
+调度时间：每天 03:30
+
+单次运行时间：最长子任务 47 分 32 秒；各子任务合计 1 小时 27 分 34 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 234.8 vcore / 944.6 GB，顺序口径 42.7 vcore / 171.8 GB；每天累计 94.9 vcore·小时、381.3 GB·小时；调度 `30 3 * * *`，每天 1 次。备注：seclog 运行时间缺失，不进平均；skyeye 已退役不计；ARA 按子任务级汇总理解（推断）
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| attack_ip_wiki_related_analysis | tez | 30 3 * * * | 13 分 58 秒 | 165305676 | 40232 | 48.0 | 192.6 | - |
+| （未命名） | tez | - | / | / | / | / | / | - |
+| attack_ip_af_rule_analysis | tez | - | 2 分 8 秒 | 300904427 | 73148 | 571.5 | 2295.7 | - |
+| （未命名） | tez | - | 39 分 23 秒 | / | / | / | / | - |
+| （未命名） | tez | - | 3 分 42 秒 | / | / | / | / | - |
+| （未命名） | tez | - | 2 分 19 秒 | / | / | / | / | - |
+| attack_ip_af_skyeye_analysis | tez | - | 7 分 22 秒 | 328272464 | 79869 | 180.7 | 725.3 | - |
+| attack_ip_seclog_analysis | tez | - | / | 481096743 | 117189 | / | / | - |
+| （未命名） | tez | - | / | / | / | / | / | - |
+| attack_ip_low_trusted_analysis | tez | - | 19 分 35 秒 | 298506999 | 72527 | 61.7 | 248.1 | - |
+| low_attack_type_ip_analysis | tez | - | 2 分 55 秒 | 159671126 | 38680 | 221.0 | 891.0 | - |
+| （未命名） | tez | - | 3 分 34 秒 | / | / | / | / | - |
+
+- 注意：上表「平均」列是按本行运行时间直接相除，af_rule 一行（571.5 vcore）因此偏高。917 的 ARA 更可能是子任务级汇总（ACT-098，推断），汇总表按子任务下全部语句的运行时间之和计算（af_rule 为 2 分 8 秒 + 39 分 23 秒 + 3 分 42 秒 + 2 分 19 秒），所以上面的 234.8 vcore 和 944.6 GB 用的是汇总口径。seclog 运行时间缺失，不进平均。
 
 ### 旧 SQL（all.sql L1157–L1982）
 
@@ -3109,15 +3190,19 @@ AND (regexp_extract(requesthead, '[^a-zA-Z](wget|curl|downloadfile|downloadstrin
 
 状态：917：保留。用户确认执行通过（ACT-054）
 
+调度时间：每小时一次，在每小时的第 7 分钟。取数窗口是调度时间往前 2 小时（all.sql 注释：`coord:nominalTime() - 2HOUR`）
+
+单次运行时间：最长子任务 3 分 48 秒；各子任务合计 10 分 36 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 202.8 vcore / 819.3 GB，顺序口径 67.5 vcore / 272.8 GB；每天累计 286.4 vcore·小时、1156.9 GB·小时；调度 `07 * * * *`，每天 24 次。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| blcak_file_stat | tez | 07 * * * * | 3mins, 39sec | 24667215 | 5960 | 27.2 | 110.0 | - |
-| blcak_url_stat | tez | - | 3mins, 9sec | 60947554 | 14657 | 77.6 | 314.9 | - |
-| black_domain_stat | tez | - | 3mins, 48sec | 92080199 | 22344 | 98.0 | 394.4 | - |
+| blcak_file_stat | tez | 07 * * * * | 3 分 39 秒 | 24667215 | 5960 | 27.2 | 110.0 | - |
+| blcak_url_stat | tez | - | 3 分 9 秒 | 60947554 | 14657 | 77.6 | 314.9 | - |
+| black_domain_stat | tez | - | 3 分 48 秒 | 92080199 | 22344 | 98.0 | 394.4 | - |
 
 ### 旧 SQL（all.sql L1983–L2224）
 
@@ -3533,17 +3618,21 @@ LIMIT 100000;
 
 状态：917：保留。已转换（本机验证），无用户确认记录
 
+调度时间：每小时一次，在每小时的第 1 分钟
+
+单次运行时间：最长子任务 2 分 55 秒；各子任务合计 7 分 27 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 128.1 vcore / 522.7 GB，顺序口径 21.9 vcore / 89.3 GB；每天累计 65.2 vcore·小时、266.0 GB·小时；调度 `1 * * * *`，每天 24 次。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| DEVICE_STATS_SQL | tez | 1 * * * * | 1mins, 39sec | 4204875 | 1004 | 10.1 | 41.5 | - |
-| IP_SECURITY_SQL | tez | - | 1mins, 40sec | 7890698 | 1882 | 18.8 | 77.1 | - |
-| DOMAIN_SECURITY_SQL | tez | - | 50sec | 13078388 | 3131 | 62.6 | 255.4 | - |
-| URL_SECURITY_SQL | tez | - | 2mins, 55sec | 14022017 | 3368 | 19.2 | 78.2 | - |
-| FILE_SECURITY_SQL | tez | - | 23sec | 1660490 | 398 | 17.3 | 70.5 | - |
+| DEVICE_STATS_SQL | tez | 1 * * * * | 1 分 39 秒 | 4204875 | 1004 | 10.1 | 41.5 | - |
+| IP_SECURITY_SQL | tez | - | 1 分 40 秒 | 7890698 | 1882 | 18.8 | 77.1 | - |
+| DOMAIN_SECURITY_SQL | tez | - | 50 秒 | 13078388 | 3131 | 62.6 | 255.4 | - |
+| URL_SECURITY_SQL | tez | - | 2 分 55 秒 | 14022017 | 3368 | 19.2 | 78.2 | - |
+| FILE_SECURITY_SQL | tez | - | 23 秒 | 1660490 | 398 | 17.3 | 70.5 | - |
 
 ### 旧 SQL（917 梳理 CSV（all.sql 不含该任务））
 
@@ -3813,13 +3902,17 @@ LIMIT 1000;
 
 状态：917：保留。读 csc.ods_csc_ioc_vertex（ACT-049，2026-10-19 记录未同步，之后无更新记录）。无 StarRocks 语句
 
+调度时间：每小时一次，在每小时的第 30 分钟
+
+单次运行时间：11 分 30 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 13.0 vcore / 52.4 GB，顺序口径 13.0 vcore / 52.4 GB；每天累计 60.0 vcore·小时、241.0 GB·小时；调度 `30 * * * *`，每天 24 次。
 
 | 子任务 | task type | 调度 | 运行时间 | ARA-MB-seconds | ARA-vcore-seconds | 平均 vcore | 平均 GB | 常驻：集群占比% / container / CPU / memory(MB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| / | tez | 30 * * * * | 11mins, 30sec | 37019654 | 8999 | 13.0 | 52.4 | - |
+| / | tez | 30 * * * * | 11 分 30 秒 | 37019654 | 8999 | 13.0 | 52.4 | - |
 
 ### 旧 SQL（917 梳理 CSV（all.sql 不含该任务））
 
@@ -3839,6 +3932,10 @@ SELECT DISTINCT key FROM csc.ods_csc_ioc_vertex WHERE graph_type='Domain' and at
 
 状态：917：保留。Spark 加载任务，917 里没有 SQL；输出点表 csc.ods_csc_ioc_vertex、边表 csc.ods_csc_ioc_edge（DEC-007、DEC-008）
 
+调度时间：load_tag2hive、load_edge2hive：常驻进程，持续运行；AtiRelationsLoader-iocEdges、AtiRelationsLoader-iocTags：每小时一次，在每小时的第 6 分钟
+
+单次运行时间：最长子任务 1 分 39 秒；各子任务合计 3 分 13 秒
+
 ### 旧平台资源
 
 - 运行期间平均占用（`outputs/yarn-resource-by-service.tsv`）：并行口径 10.4 vcore / 29.4 GB，顺序口径 5.2 vcore / 14.7 GB；每天累计 6.7 vcore·小时、18.9 GB·小时；调度 `6 * * * *`，每天 24 次。
@@ -3847,8 +3944,8 @@ SELECT DISTINCT key FROM csc.ods_csc_ioc_vertex WHERE graph_type='Domain' and at
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | load_tag2hive | spark | 常驻 | / | / | / | / | / | 1.4 / 6 / 6 / 32768 |
 | load_edge2hive | spark | 常驻 | / | / | / | / | / | 1.4 / 6 / 6 / 32678 |
-| AtiRelationsLoader-iocEdges | spark | 6 * * * * | 1mins, 39sec | 1450978 | 499 | 5.0 | 14.3 | - |
-| AtiRelationsLoader-iocTags | spark | 6 * * * * | 1mins, 34sec | 1450791 | 501 | 5.3 | 15.1 | - |
+| AtiRelationsLoader-iocEdges | spark | 6 * * * * | 1 分 39 秒 | 1450978 | 499 | 5.0 | 14.3 | - |
+| AtiRelationsLoader-iocTags | spark | 6 * * * * | 1 分 34 秒 | 1450791 | 501 | 5.3 | 15.1 | - |
 
 ### 旧 SQL（无）
 
