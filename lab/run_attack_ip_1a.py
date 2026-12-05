@@ -43,7 +43,8 @@ TYPES = [("30", "1", "1"), ("30", "10", "0"), ("90", "7", "1"), ("100", "2", "3"
 RULENAMES = ["plain rule", "CVE-2021-44228 log4j", "cve-2020-1234 x", "CNNVD-202101-001 y", "cnnvd-201901-002", ""]
 PRODUCTS = ["AF", "NGAF", "IAG"]
 DEVS = [f"dev{i:02d}" for i in range(8)] + sorted(TEST_DEVS)
-DAY = "2026-10-01"
+DAY_LO = "2026-12-04"
+DAY_HI = "2026-12-05"
 
 
 def gen_rows(n: int):
@@ -61,7 +62,7 @@ def gen_rows(n: int):
                 srcip=rng.choice(pools), threatclass=t[0], threattype=t[1], threatsubtype=t[2],
                 deviceId=rng.choice(DEVS), reqruleid=rng.choice(RULES), rulename=rng.choice(RULENAMES),
                 producttype=rng.choice(PRODUCTS), severity=str(rng.choice([10, 30, 50, 60, 80])),
-                insertdate=rng.choice([DAY, DAY, DAY, "2026-09-30"]),
+                insertdate=rng.choice([DAY_LO, DAY_HI, DAY_LO, DAY_HI]),
             )
         )
     return rows
@@ -70,7 +71,7 @@ def gen_rows(n: int):
 def expected(rows):
     kept = []
     for r in rows:
-        if r["insertdate"] != DAY:
+        if r["insertdate"] not in (DAY_LO, DAY_HI):
             continue
         if "-".join((r["threatclass"], r["threattype"], r["threatsubtype"])) in EXCLUDE:
             continue

@@ -114,14 +114,18 @@ def seed(cur):
             f"DISTRIBUTED BY HASH({cols.split()[0]}) BUCKETS 1 PROPERTIES('replication_num'='1')"
         )
 
-    base = {d: epoch(cur, f"{d} 00:00:00") for d in ("2026-10-01", "2026-09-30", "2025-08-25")}
+    base = {
+        d: epoch(cur, f"{d} 00:00:00")
+        for d in ("2026-12-04", "2026-12-05", "2026-10-01", "2026-09-30", "2025-08-25")
+    }
+    eval_days = ("2026-12-04", "2026-12-05")
     devs = [f"dev{i:03d}" for i in range(40)]
     rep_cities = ["Shenzhen", "Beijing", "Hangzhou"]
 
     nsl = []
     words = ["wget", "curl", "powershell", "certutil"]
     for i in range(9000):
-        day = rng.choice(["2026-10-01", "2026-10-01", "2026-10-01", "2026-09-30"])
+        day = rng.choice([eval_days[0], eval_days[1], eval_days[0], eval_days[1]])
         hour = rng.randint(0, 23)
         ts = base[day] + hour * 3600 + rng.randint(0, 3599)
         srcip = public_ip(rng) if rng.random() < 0.85 else rng.choice(["10.1.1.1", "192.168.0.9", "127.0.0.1", "bad"])
@@ -143,14 +147,14 @@ def seed(cur):
         )
     # rows for the dashboard-stats-job statements: 2025-08-25 01:xx
     for i in range(400):
-        ts = base["2025-08-25"] + 3600 + rng.randint(0, 3599)
+        ts = base[eval_days[0]] + 3600 + rng.randint(0, 3599)
         tc = rng.choice([209, 214])
         nsl.append(
             (
                 public_ip(rng), public_ip(rng), "dash%d.example.com" % rng.randint(1, 50), "af", "80", str(tc),
                 str(rng.choice([1, 2, 3, 9, 14, 15])), "0", "2", rng.choice(["AF", "NGAF", "NULL"]), "", "",
                 str(rng.randint(14000000, 14999998)), str(rng.choice([0, 1, 2])), public_ip(rng),
-                rng.choice(devs + ["NULL"]), "2025-08-25", ts,
+                rng.choice(devs + ["NULL"]), eval_days[0], ts,
             )
         )
     insert_many(
@@ -163,24 +167,24 @@ def seed(cur):
 
     esl = []
     for i in range(300):
-        ts = base["2025-08-25"] + 3600 + rng.randint(0, 3599)
+        ts = base[eval_days[0]] + 3600 + rng.randint(0, 3599)
         esl.append((str(rng.choice([209, 214])), str(rng.choice([1, 9, 14, 3])), "0", rng.choice(["EDR", "NULL"]),
-                    rng.choice(devs), rng.choice(["%032x" % rng.getrandbits(128), "NULL", ""]), "2025-08-25", ts))
+                    rng.choice(devs), rng.choice(["%032x" % rng.getrandbits(128), "NULL", ""]), eval_days[0], ts))
     insert_many(cur, "sodl_endpoint_security_log",
                 ["threatclass", "threattype", "threatsubtype", "producttype", "deviceId", "filemd5", "insertdate", "inserttimestamp"], esl)
 
     dns = [("a%d.evil%d.com" % (rng.randint(1, 9), rng.randint(1, 50)), rng.choice(["AF", "NGAF", "VNGAF", "EDR"]),
-            str(rng.choice([0, 0, 1])), rng.choice(devs), "2026-10-01") for _ in range(4000)]
-    dns += [("ab", "AF", "0", "dev001", "2026-10-01"), ("nodot", "AF", "0", "dev001", "2026-10-01")]
+            str(rng.choice([0, 0, 1])), rng.choice(devs), rng.choice(eval_days)) for _ in range(4000)]
+    dns += [("ab", "AF", "0", "dev001", eval_days[0]), ("nodot", "AF", "0", "dev001", eval_days[0])]
     insert_many(cur, "sodl_dns_log", ["queries", "producttype", "qr", "deviceId", "insertdate"], dns)
 
     urls = [(rng.choice(["h%d.example.com" % rng.randint(1, 80), "nodot", None]), rng.choice(["AF", "NGAF", "EDR"]),
-             rng.choice(devs), "2026-10-01") for _ in range(3000)]
+             rng.choice(devs), rng.choice(eval_days)) for _ in range(3000)]
     insert_many(cur, "sodl_url_log", ["host", "producttype", "deviceId", "insertdate"], urls)
 
     insert_many(cur, "sodl_sip_iocstat_log", ["ioc", "ioc_type", "deviceId", "record_count", "insertdate", "inserttimestamp"],
                 [("evil%d.org" % rng.randint(1, 60), rng.choice(["domain", "url"]), rng.choice(devs),
-                  str(rng.randint(1, 9)), "2026-10-01", base["2026-10-01"] + rng.randint(0, 1800)) for _ in range(800)])
+                  str(rng.randint(1, 9)), rng.choice(eval_days), base[rng.choice(eval_days)] + rng.randint(0, 1800)) for _ in range(800)])
 
     insert_many(cur, "default_ods_devicemanager_deviceinfo", ["dev_id", "product", "customer_info"],
                 [(d, rng.choice(["AF", "EDR", "NGAF"]), "{city=%s,ip=%s}" % (rng.choice(rep_cities), public_ip(rng))) for d in devs]
@@ -194,26 +198,26 @@ def seed(cur):
     audit = []
     seg_pool = [(rng.randint(100, 200), rng.randint(0, 255), rng.randint(0, 255)) for _ in range(25)]
     for (a, b, c) in seg_pool:
-        for d in ("20260925", "20260926", "20260927", "20260928", "20260929", "20260930", "20261001"):
+        for d in ("20261204", "20261205"):
             for k in range(3):
                 ip = f"{a}.{b}.{c}.{rng.randint(1, 254)}"
                 el = '{"ip":"%s:80","threat":{"reputation":"2","direction":"2"}}' % ip
                 audit.append((d, "0", "ip-proxy-svc", "ip-proxy-svc", "NGAF", rng.choice(devs), "", "cf", "[" + el + "~]", "0"))
     for _ in range(600):
         ips = ",".join('{"ip":"%s"}' % public_ip(rng) for _ in range(2))
-        audit.append(("20261001", "0", "ip-proxy-svc", "ip-proxy-svc", "NGAF", rng.choice(devs),
+        audit.append((rng.choice(("20261204", "20261205")), "0", "ip-proxy-svc", "ip-proxy-svc", "NGAF", rng.choice(devs),
                       '[%s]' % ips, "[cf]", "", "0"))
     for _ in range(1500):
         kind = rng.choice(["domain", "file", "url"])
         if kind == "domain":
             payload = '[{\\"domain\\":\\"Evil%d.COM\\"},{\\"domain\\":\\"bad%d.net\\"}]' % (rng.randint(1, 40), rng.randint(1, 40))
-            row = ("20261001", "0", rng.choice(["domain-proxy-svc", "cloudcheck"]), rng.choice(["domain-proxy-svc", "CloudCheck"]))
+            row = (rng.choice(("20261204", "20261205")), "0", rng.choice(["domain-proxy-svc", "cloudcheck"]), rng.choice(["domain-proxy-svc", "CloudCheck"]))
         elif kind == "url":
             payload = '[{\\"url\\":\\"http://Evil%d.com/x\\"}]' % rng.randint(1, 40)
-            row = ("20261001", "0", rng.choice(["url-proxy-svc", "cloudcheck"]), rng.choice(["url-proxy-svc", "CloudCheck"]))
+            row = (rng.choice(("20261204", "20261205")), "0", rng.choice(["url-proxy-svc", "cloudcheck"]), rng.choice(["url-proxy-svc", "CloudCheck"]))
         else:
             payload = '[{\\"filemd5\\":\\"%032X\\",\\"info\\":{\\"attr\\":\\"0\\"}}]' % rng.getrandbits(128)
-            row = ("20261001", "0", "analysis-proxy-api", rng.choice(["file_hash", "file_scan"]))
+            row = (rng.choice(("20261204", "20261205")), "0", "analysis-proxy-api", rng.choice(["file_hash", "file_scan"]))
         audit.append(row + (rng.choice(["NGAF", "EDR", "SIP", "VNGAF"]), rng.choice(devs), "", "", payload, "0"))
     insert_many(cur, "csc_ods_csc_log_audit",
                 ["day", "hour", "app_id", "module_id", "str1", "str2", "str4", "str5", "str10", "long1"], audit)

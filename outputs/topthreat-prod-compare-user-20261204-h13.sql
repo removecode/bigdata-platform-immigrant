@@ -2,7 +2,7 @@
 -- 时间窗：2026-12-04 13:00:00 ~ 14:00:00 Asia/Shanghai
 -- inserttimestamp: [1796360400, 1796364000)
 -- 执行前：SET time_zone = '+08:00';
--- 含 LIKE '%%://%%'，若查询端对 SQL 做 Python 百分号格式化会报错，请原样提交。
+-- sodl 域名分支用 instr(url, '://')，避免 LIKE 百分号触发 MySQLdb/Python sql % 占位符（DEC-017、ACT-078）。
 
 -- ========== 1 黑域名 ==========
 SELECT domain,

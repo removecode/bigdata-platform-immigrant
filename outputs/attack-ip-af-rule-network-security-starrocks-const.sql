@@ -1,3 +1,4 @@
+-- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
 -- attack-ip 1a NETWORK_SECURITY_LOG_SQL：无 paimon custom_upload 表时用常量替代子查询。
 -- 依据：docs/迁移事项进度与决策追踪.md ACT-084（测试设备 B7CF33F1、E6A17B09）。
 -- 低可信 / 高可信规则 ID：仓库无用户提供的全量名单；表未同步时等价于 Hive 子查询返回 0 行：
@@ -24,7 +25,6 @@ WITH attack_security_log AS
      AND deviceId NOT IN ('B7CF33F1', 'E6A17B09')
      AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
      AND regexp_extract(srcip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
-     -- 低可信规则：custom_upload 未同步时不施加（等价于子查询 0 行）。同步后恢复 NOT IN (SELECT ... low_trusted_*)
   ),
      trusted_sid_stat AS
   (SELECT srcip,
