@@ -1,0 +1,4 @@
+stmt	segment	status	rows	detail
+1	second_level_domain.sql | 二级域（SLD）热度	ok	4	match
+2	third_level_domain.sql | com.cn / org.cn 三级域	ok	1	match
+3	cloud_domain.sql | 云服务后缀域名	ok	1	match

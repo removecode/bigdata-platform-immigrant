@@ -1,6 +1,6 @@
 -- 剩余 4 个依赖中间表的任务：改造后（StarRocks，读合并表 paimon.ti.dwb_ti_*）
 -- 改造前见 outputs/dwb-consumers-before-hive.sql（与本文件按 @stmt 编号一一对应）
--- 日期取 all.sql 注释里解出的值：domain-heat 20260930；domain-hit 20260902–20261002；active-domain、black-ti 20261001
+-- 日期：domain-heat 20261205（调度 T-2，见 domain-heat-stats-cron-job-starrocks.sql）；domain-hit 20260902–20261002；active-domain、black-ti 20261001
 --
 -- 假设（未获文档直接确认，需要用户或 @dwb 2 的结果确认）：
 --   [A1] 旧 sodl 来源分区的 src_log 值沿用旧名：network_security_log、endpoint_security_log、
@@ -186,7 +186,7 @@ WITH t AS
            manage,
            sum(log_num) AS log_num
    FROM paimon.ti.dwb_ti_domain_info
-   WHERE `day` = 20260930
+   WHERE `day` = 20261205
      AND src_log IN ('network_security_log', 'dns_log', 'sip_iocstat_log', 'endpoint_security_log', 'url_log')
      AND domain != ''
      AND locate(':', domain) = 0
@@ -215,7 +215,7 @@ WITH t AS
            manage,
            sum(log_num) AS log_num
    FROM paimon.ti.dwb_ti_domain_info
-   WHERE `day` = 20260930
+   WHERE `day` = 20261205
      AND src_log IN ('network_security_log', 'dns_log', 'sip_iocstat_log', 'endpoint_security_log', 'url_log')
      AND substring_index(domain, '.', -2) IN ('com.cn', 'org.cn')
    GROUP BY domain,
@@ -239,7 +239,7 @@ WITH t AS
            manage,
            sum(log_num) AS log_sum
    FROM paimon.ti.dwb_ti_domain_info
-   WHERE `day` = 20260930
+   WHERE `day` = 20261205
      AND src_log IN ('network_security_log', 'dns_log', 'sip_iocstat_log', 'endpoint_security_log', 'url_log')
      AND substring_index(domain, '.', -2) IN ('amazonaws.com', 'myqcloud.com', 'aliyuncs.com', 'myhuaweicloud.com', 'vercel.app', 'netlify.app', 'glitch.me', 'edgeone.app')
    GROUP BY domain,

@@ -70,17 +70,18 @@ def seed(cur):
         dom.append(dict(src_log=src, day=day, manage=manage, domain=domain, log_num=log_num,
                         attack_count=attack, row_key=row_key, threatclass=tc))
 
-    # domain-heat (day 20260930): cloud / second level / third level, plus audit rows that must be excluded
-    d("network_security_log", 20260930, "devA", "a.s3.amazonaws.com", 5)
-    d("network_security_log", 20260930, "devB", "a.s3.amazonaws.com", 7)
-    d("domain-proxy-svc", 20260930, "devC", "a.s3.amazonaws.com", 100)
-    d("dns_log", 20260930, "devA", "foo.bar.com.cn", 6)
-    d("dns_log", 20260930, "devB", "foo.bar.com.cn", 6)
-    d("network_security_log", 20260930, "devA", "www.evil.net", 11)
-    d("domain-proxy-svc", 20260930, "devC", "www.evil.net", 50)
-    d("network_security_log", 20260930, "devA", "low.test.org", 3)
-    d("network_security_log", 20260930, "devA", "10.1.1.1.x", 99)
-    d("network_security_log", 20260930, "devA", "has_us.evil2.net", 99)
+    # domain-heat (day 20261205, 调度 T-2): cloud / second / third level; audit rows must be excluded
+    heat_day = 20261205
+    d("network_security_log", heat_day, "devA", "a.s3.amazonaws.com", 5)
+    d("network_security_log", heat_day, "devB", "a.s3.amazonaws.com", 7)
+    d("domain-proxy-svc", heat_day, "devC", "a.s3.amazonaws.com", 100)
+    d("dns_log", heat_day, "devA", "foo.bar.com.cn", 6)
+    d("dns_log", heat_day, "devB", "foo.bar.com.cn", 6)
+    d("network_security_log", heat_day, "devA", "www.evil.net", 11)
+    d("domain-proxy-svc", heat_day, "devC", "www.evil.net", 50)
+    d("network_security_log", heat_day, "devA", "low.test.org", 3)
+    d("network_security_log", heat_day, "devA", "10.1.1.1.x", 99)
+    d("network_security_log", heat_day, "devA", "has_us.evil2.net", 99)
     d("network_security_log", 20260929, "devA", "old.evil.net", 99)
     # domain-hit-devnum: 12 audit devices incl. 1 test device, one row each in window; sodl rows excluded
     for i in range(1, 13):
