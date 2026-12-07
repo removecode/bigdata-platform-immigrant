@@ -1,4 +1,5 @@
--- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
+-- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
+-- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 目前可迁移任务的 StarRocks 语句（已在 Cloud Agent 本机实验 StarRocks 3.5.21 用合成数据执行，17/17 通过，结果见 outputs/migratable-tasks-starrocks-results.tsv）
 -- 范围：ACT-048、ACT-049 之后的可迁移清单 —— 排除 default.ods_custom_upload_data 与 csc.ods_csc_ioc_vertex 未同步的任务，
 --       排除 DWB 未交付、可下线、待确认的任务（DEC-012、DEC-025）。
@@ -22,7 +23,7 @@ resp_data AS (
          regexp_extract(split(get_json_object(resp, '$.ip'), ':')[1], '^(\\d+\\.\\d+\\.\\d+)\\.', 1) AS ip_c_seg
   FROM csc.ods_csc_log_audit,
        unnest(split(replace(regexp_replace(regexp_replace(regexp_replace(str10, '^\\[', ''), '~\\]', ''), '\\}\\,\\{', '\;\{'), '\"', '"'), ';')) AS exploded_table(resp)
-  WHERE app_id = 'ip-proxy-svc' AND day BETWEEN 20261204 AND 20261205
+  WHERE app_id = 'ip-proxy-svc' AND day = 20261207
     AND module_id = 'ip-proxy-svc' AND str5 REGEXP 'cf'
     AND get_json_object(resp, '$.threat.reputation') = '2'
     AND get_json_object(resp, '$.threat.direction') = '2'
@@ -42,12 +43,12 @@ WHERE day_unique >= 5
 
 -- @stmt 2 | ip-security-log-etl-prc | C2_IP_SECURITY_LOG_SQL
 -- 表：sodl.network_security_log（缺少新平台表名，截图未列出 sodl 表）
--- DEC-016：DAY=20261204 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+-- DEC-016：DAY=20261207 改为 insertdate = '2026-12-07'
 -- 方言：regexp_extract 两参数补组号 1
 -- DEC-009：severity > 50、threatclass in (...) 的比较需要按实际编码转换，未加 CAST
 SELECT distinct dstip
 FROM sodl.network_security_log
-WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+WHERE insertdate = '2026-12-07'
     AND regexp_extract(dstip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
     AND regexp_extract(dstip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
     AND engine not in ('premise_ioc', 'cloud_ioc', 'sase_ioc')
@@ -60,8 +61,8 @@ limit 100000;
 
 -- @stmt 3 | domain-security-log-etl-prc | INFO_EXIST_CHECK_SQL
 -- 表：sodl.network_security_log（缺少新平台表名）
--- DEC-016：day=20261204 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
-SELECT 1 FROM sodl.network_security_log WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' LIMIT 1;
+-- DEC-016：day=20261207 改为 insertdate = '2026-12-07'
+SELECT 1 FROM sodl.network_security_log WHERE insertdate = '2026-12-07' LIMIT 1;
 
 -- @stmt 4 | domain-security-log-etl-prc | DOMAIN_SECURITY_LOG_EXTRACT_SQL
 -- 表：sodl.network_security_log（缺少新平台表名）
@@ -77,7 +78,7 @@ FROM
   (SELECT regexp_extract(url, '^(?:https?://)?(?:www\\.)?([^/]+)', 1) AS DOMAIN,
           *
    FROM sodl.network_security_log
-   WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+   WHERE insertdate = '2026-12-07'
      AND engine NOT IN ('premise_ioc', 'cloud_ioc', 'sase_ioc')
      AND severity > 50
      AND (threatclass IN (209, 208, 216, 214, 203, 40)
@@ -110,7 +111,7 @@ FROM
                      'EDR_CLOUD_IDENTIFY', 'EDR_PK')
         AND long1 = 0
         AND get_json_object(str10_tmp, '$.info.attr') = '0'
-        AND day >= 20261204 AND day <= 20261205
+        AND day = 20261207
         AND hour = 0) a
    WHERE domain IS NOT NULL
      AND domain NOT IN ('', '-')
@@ -127,7 +128,7 @@ FROM
       FROM sodl.network_security_log
       WHERE url IS NOT NULL
         AND url NOT IN ('', '-')
-        AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+        AND insertdate = '2026-12-07'
         AND hour(from_unixtime(inserttimestamp)) = 0) t
    WHERE domain IS NOT NULL
      AND domain != ''
@@ -142,7 +143,7 @@ FROM
    WHERE ioc_type = 'domain'
      AND ioc IS NOT NULL
      AND ioc NOT IN ('', '-')
-     AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+     AND insertdate = '2026-12-07'
      AND hour(from_unixtime(inserttimestamp)) = 0
    GROUP BY ioc, deviceId) t
 GROUP BY domain, devid
@@ -168,7 +169,7 @@ FROM
                   'AC', 'VAC', 'CWPP', 'SASE', 'EDR_WEBSITE', 'EDR_NPE',
                   'EDR_CLOUD_IDENTIFY', 'EDR_PK')
      AND long1 = 0
-     AND day >= 20261204 AND day <= 20261205
+     AND day = 20261207
      AND hour = 0) a
 WHERE md5 IS NOT NULL
   AND md5 NOT IN ('', '-')
@@ -200,7 +201,7 @@ FROM
                      'EDR_CLOUD_IDENTIFY', 'EDR_PK')
         AND long1 = 0
         AND get_json_object(str10_tmp, '$.info.attr') = '0'
-        AND day >= 20261204 AND day <= 20261205
+        AND day = 20261207
         AND hour = 0) a
    WHERE url IS NOT NULL
      AND url NOT IN ('', '-')
@@ -214,7 +215,7 @@ FROM
    FROM sodl.network_security_log
    WHERE url IS NOT NULL
      AND url NOT IN ('', '-')
-     AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+     AND insertdate = '2026-12-07'
      AND hour(from_unixtime(inserttimestamp)) = 0
    GROUP BY url, deviceId
 
@@ -227,7 +228,7 @@ FROM
    WHERE ioc_type = 'url'
      AND ioc IS NOT NULL
      AND ioc NOT IN ('', '-')
-     AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+     AND insertdate = '2026-12-07'
      AND hour(from_unixtime(inserttimestamp)) = 0
    GROUP BY ioc, deviceId) t
 GROUP BY url, devid
@@ -236,13 +237,13 @@ LIMIT 100000;
 
 -- @stmt 8 | top-visit-host-produce-job | DNS_LOG_STAT_SQL
 -- 表：sodl.dns_log（缺少新平台表名）
--- DEC-016：day >= 20261204 AND day <= 20261205 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+-- DEC-016：day = 20261207 改为 insertdate = '2026-12-07'
 -- DEC-020：sodl 没有 log_num，sum(log_num) 改为 count(1)
 -- DEC-009：qr=0、length(queries) > 3 的比较需要按实际编码转换，未加 CAST
 SELECT queries as domain,
        count(1) AS num
 FROM sodl.dns_log
-WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+WHERE insertdate = '2026-12-07'
   AND producttype in ('AF', 'NGAF', 'VNGAF')
   AND qr=0
   AND length(queries) > 3
@@ -260,7 +261,7 @@ SELECT concat(split(ip, '.')[1], '.', split(ip, '.')[2], '.', split(ip, '.')[3])
 FROM
     (SELECT get_json_object(replace(str4, '\\', ''), '$[*].ip') AS ip_list
       FROM csc.ods_csc_log_audit
-      WHERE day >= 20261204 AND day <= 20261205
+      WHERE day = 20261207
         AND app_id='ip-proxy-svc'
         AND module_id='ip-proxy-svc'
         AND str1='NGAF'
@@ -280,7 +281,7 @@ LIMIT 500000;
 SELECT host,
        count(1) AS num
 FROM sodl.url_log
-WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+WHERE insertdate = '2026-12-07'
   AND host is not null
   AND locate('.', host)  != 0
   AND producttype in ('AF', 'NGAF', 'VNGAF')
@@ -298,7 +299,7 @@ GROUP BY product;
 -- @stmt 12 | dashboard-stats-job | IP_SECURITY_SQL
 -- 表：sodl.network_security_log；`default`.ods_devicemanager_deviceinfo（均缺少新平台表名）
 -- 来源：917 梳理 CSV 的 dashboard-stats-job（该任务不在 all.sql，无 all.sql 版本可对照）
--- DEC-016：t1.DAY = 20261204 与 t1.hour = 1 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
+-- DEC-016：t1.DAY = 20261207 与 t1.hour = 1 改为 insertdate = '2026-12-07' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
 -- DEC-021：t1.manage 改为 t1.deviceId
 -- default.ods_devicemanager_deviceinfo 缺少新平台表名，`default` 是 StarRocks 保留字，库名加反引号
 -- DEC-009：reqruleid 的字符串比较、titype/threatclass/threattype 的数值比较需要按实际编码转换，未加 CAST
@@ -322,14 +323,14 @@ AND t1.producttype != 'NULL'
 AND t1.deviceId != 'NULL'
 AND t1.url != 'NULL'
 AND t2.customer_info != 'NULL'
-AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+AND t1.insertdate = '2026-12-07'
 AND hour(from_unixtime(t1.inserttimestamp)) = 1
 LIMIT 1000;
 
 -- @stmt 13 | dashboard-stats-job | DOMAIN_SECURITY_SQL
 -- 表：sodl.network_security_log；`default`.ods_devicemanager_deviceinfo（均缺少新平台表名）
 -- 来源：917 梳理 CSV 的 dashboard-stats-job（该任务不在 all.sql，无 all.sql 版本可对照）
--- DEC-016：t1.DAY = 20261204 与 t1.hour = 1 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
+-- DEC-016：t1.DAY = 20261207 与 t1.hour = 1 改为 insertdate = '2026-12-07' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
 -- DEC-021：t1.manage 改为 t1.deviceId
 -- default.ods_devicemanager_deviceinfo 缺少新平台表名，`default` 是 StarRocks 保留字，库名加反引号
 -- DEC-009：reqruleid 的字符串比较、titype/threatclass/threattype 的数值比较需要按实际编码转换，未加 CAST
@@ -353,14 +354,14 @@ AND t1.producttype != 'NULL'
 AND t1.deviceId != 'NULL'
 AND t1.url != 'NULL'
 AND t2.customer_info != 'NULL'
-AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+AND t1.insertdate = '2026-12-07'
 AND hour(from_unixtime(t1.inserttimestamp)) = 1
 LIMIT 1000;
 
 -- @stmt 14 | dashboard-stats-job | URL_SECURITY_SQL
 -- 表：sodl.network_security_log；`default`.ods_devicemanager_deviceinfo（均缺少新平台表名）
 -- 来源：917 梳理 CSV 的 dashboard-stats-job（该任务不在 all.sql，无 all.sql 版本可对照）
--- DEC-016：t1.DAY = 20261204 与 t1.hour = 1 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
+-- DEC-016：t1.DAY = 20261207 与 t1.hour = 1 改为 insertdate = '2026-12-07' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
 -- DEC-021：t1.manage 改为 t1.deviceId
 -- default.ods_devicemanager_deviceinfo 缺少新平台表名，`default` 是 StarRocks 保留字，库名加反引号
 -- DEC-009：reqruleid 的字符串比较、titype/threatclass/threattype 的数值比较需要按实际编码转换，未加 CAST
@@ -384,14 +385,14 @@ AND t1.deviceId != 'NULL'
 AND t1.dstip != 'NULL'
 AND t1.url != 'NULL'
 AND t2.customer_info != 'NULL'
-AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+AND t1.insertdate = '2026-12-07'
 AND hour(from_unixtime(t1.inserttimestamp)) = 1
 LIMIT 1000;
 
 -- @stmt 15 | dashboard-stats-job | FILE_SECURITY_SQL
 -- 表：sodl.endpoint_security_log；`default`.ods_devicemanager_deviceinfo（均缺少新平台表名）
 -- 来源：917 梳理 CSV 的 dashboard-stats-job（该任务不在 all.sql，无 all.sql 版本可对照）
--- DEC-016：t1.DAY = 20261204 与 t1.hour = 1 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
+-- DEC-016：t1.DAY = 20261207 与 t1.hour = 1 改为 insertdate = '2026-12-07' 与 hour(from_unixtime(t1.inserttimestamp)) = 1；日期是 CSV 里的固定值，不是调度参数
 -- DEC-021：t1.manage 改为 t1.deviceId
 -- default.ods_devicemanager_deviceinfo 缺少新平台表名，`default` 是 StarRocks 保留字，库名加反引号
 -- DEC-009：reqruleid 的字符串比较、titype/threatclass/threattype 的数值比较需要按实际编码转换，未加 CAST
@@ -413,7 +414,7 @@ AND t1.deviceId != 'NULL'
 AND t1.filemd5 != 'NULL'
 AND t1.filemd5 != ''
 AND t2.customer_info != 'NULL'
-AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+AND t1.insertdate = '2026-12-07'
 AND hour(from_unixtime(t1.inserttimestamp)) = 1
 LIMIT 1000;
 
@@ -433,7 +434,7 @@ from
     srcip,
     regexp_extract(requesthead, '(pwd|password)=([^&; ]+)', 2) as pwd
   FROM sodl.network_security_log
-  WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+  WHERE insertdate = '2026-12-07'
     AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
     AND regexp_extract(srcip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
     AND concat_ws('-',cast(threatclass as String),
@@ -444,7 +445,7 @@ from
     srcip,
     regexp_extract(requestbody, '(pwd|password)=([^&; ]+)', 2)  as pwd
   FROM sodl.network_security_log
-  WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+  WHERE insertdate = '2026-12-07'
     AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
     AND regexp_extract(srcip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
     AND concat_ws('-',cast(threatclass as String),
@@ -455,7 +456,7 @@ group by srcip;
 
 -- @stmt 17 | attack-ip-analysis-cronjob | 6) WIKI_RELATED_SQL
 -- 表：sodl.network_security_log（缺少新平台表名）
--- DEC-016：day=20261204 改为 insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'；输出列 day 写成 insertdate AS day
+-- DEC-016：day=20261207 改为 insertdate = '2026-12-07'；输出列 day 写成 insertdate AS day
 -- DEC-021：manage 改为 deviceId AS device_id
 -- 推断：DEC-020 只规定 sum(log_num) 改 count(1)；这里是逐行输出 log_num AS attack_count，没有聚合，暂写成 1 AS attack_count，需用户确认
 -- 该语句不读 default.ods_custom_upload_data，所以不受其未同步影响
@@ -473,7 +474,7 @@ SELECT
     requestbody,
     insertdate AS day
 FROM sodl.network_security_log
-WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+WHERE insertdate = '2026-12-07'
 AND (length(requesthead) + length(requestbody)) > 10
 AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
 AND (requesthead != '' OR requestbody != '')

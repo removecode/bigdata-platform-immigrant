@@ -2,7 +2,7 @@
 
 依据：`DEC-012` 可迁移范围、`docs/StarRocks语句转换规则.md`。用户 2026-12-05 称新平台表已齐全；下列为仓库内**已改写且本机实验库执行**的集合（合成数据，非生产行数）。
 
-**评估窗口（本版 SQL 已写死）：`2026-12-04`～`2026-12-05`（Asia/Shanghai「这两天」）**；`sodl.*` 用 `insertdate` 区间，`csc` 审计用 `day BETWEEN 20261204 AND 20261205` 等。生产请再改调度日。一键改窗：`python3 scripts/set_sr_eval_window_20261204_05.py`（改脚本内日期常量后可复用）。
+**评估窗口（本版 SQL 已写死）：`2026-12-07`（Asia/Shanghai 昨天）**；`sodl.*` 用 `insertdate = '2026-12-07'`，`csc` 审计用 `day = 20261207` 等。生产请按调度日再改。一键改窗：`python3 scripts/set_sr_eval_window_20261204_05.py`（默认取 Shanghai 昨天）。
 
 ## 一键本机复跑
 
@@ -56,7 +56,7 @@ python3 lab/run_business_all.py
 ## 生产执行注意
 
 1. **`SET time_zone = '+08:00'`**；sodl 窗口与 audit `day/hour` 或 `log_time` 按 DEC-011 锁定。
-2. 当前合集已用 **`2026-12-04`～`2026-12-05`**；以后上线按调度改（多为**昨天**或 topthreat **T-2 小时**）。
+2. 当前合集已用 **`insertdate` / `day` = 昨天（2026-12-07）**；以后上线按调度改（top-visit 为 **T-1**，topthreat 为 **T-2 小时** 等）。
 3. 避免 `LIKE '%…%'` 经 MySQLdb 提交；用 `instr` 或 `%%`（见 topthreat 用户 SQL 修复）。
 4. 复杂语句保留 `/*+ SET_VAR(new_planner_optimize_timeout = 60000, query_timeout = 3600) */`（DEC-022/024）。
 5. 合集执行证明见 **`outputs/business-all-starrocks-execution.tsv`**（本机 StarRocks 3.5.21）。

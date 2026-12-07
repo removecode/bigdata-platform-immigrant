@@ -1,7 +1,9 @@
+-- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
+-- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- attack-ip-analysis-cronjob / af_rule / 1a NETWORK_SECURITY_LOG_SQL 的 StarRocks 语句。
 -- 旧语句：all.sql L1183–L1294（Hive）。转换依据：docs/StarRocks语句转换规则.md。
--- 窗口：insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' 是 all.sql 的实验日期（旧 DAY=20261204），不是生产调度参数；生产取昨天。
+-- 窗口：insertdate = '2026-12-07' 是 all.sql 的实验日期（旧 DAY=20261207），不是生产调度参数；生产取昨天。
 --
 -- 表（旧 -> 新）：
 --   sodl.network_security_log                  -> sodl.network_security_log（截图未列出 sodl 表）
@@ -14,7 +16,7 @@
 --   新表头同时有 manage 和 deviceid 两列，样例里两列取值不同；按 DEC-021 用 deviceId AS manage，
 --     未使用物理列 manage。custom_upload 的 str1 对应哪一列未验证
 -- 字段：
---   DAY=20261204                -> insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'（DEC-016）
+--   DAY=20261207                -> insertdate = '2026-12-07'（DEC-016）
 --   log_num、sum(if(log_num=0,1,log_num)) -> 去掉 log_num，count(1)（DEC-019）
 --   manage                      -> deviceId AS manage（DEC-021）；WHERE 里直接用 deviceId
 -- 方言：
@@ -24,7 +26,7 @@
 -- DEC-009 需显式转换、当次未加 CAST 的位置：avg(severity)、stddev_pop(attack_count)、
 --   reqruleid IN / NOT IN (SELECT str1 ...) 的类型对齐、deviceId NOT IN (SELECT str1 ...)。
 -- 风险：子查询里 str1 若出现 NULL，NOT IN 对所有行返回 UNKNOWN，结果为 0 行。
--- 规划超时 DEC-022 + 查询超时 DEC-024（用户 2026-12-04 要求预置）：同一提示里 query_timeout = 3600 秒。
+-- 规划超时 DEC-022 + 查询超时 DEC-024（用户 2026-12-07 要求预置）：同一提示里 query_timeout = 3600 秒。
 WITH attack_security_log AS
   (SELECT srcip,
           concat_ws('-',cast(threatclass as String),
@@ -36,7 +38,7 @@ WITH attack_security_log AS
           producttype,
           severity
    FROM sodl.network_security_log
-   WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+   WHERE insertdate = '2026-12-07'
      AND concat_ws('-',cast(threatclass as String),
             cast(threattype as String),
             cast(threatsubtype as String)) NOT IN ('30-10-0','30-999-0','90-5-1','90-5-2','90-7-1','90-7-2','90-7-3','90-7-4','90-7-5','90-7-6','90-7-8','90-7-999','90-9-0','94-2-1','94-2-2','94-2-3','94-2-999','94-4-1','94-4-7','94-4-999','94-5-1','212-1-0','212-5-0','212-9-1','212-9-2','212-9-3','216-6-0','216-7-1','216-10-1','216-10-2','216-11-1','216-12-0','216-999-0','204-2-12','204-2-999')

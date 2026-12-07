@@ -1,23 +1,42 @@
 #!/usr/bin/env python3
-"""Set eval window to 2026-12-04 .. 2026-12-05 in main StarRocks deliverables."""
+"""Set eval window in main StarRocks deliverables (default: yesterday Asia/Shanghai)."""
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-D0, D1 = "2026-12-04", "2026-12-05"
-I0, I1 = 20261204, 20261205
-SODL = f"insertdate >= '{D0}' AND insertdate <= '{D1}'"
-DAY_RANGE = f"day >= {I0} AND day <= {I1}"
-DAY_BETWEEN = f"day BETWEEN {I0} AND {I1}"
+_TZ = ZoneInfo("Asia/Shanghai")
+_YESTERDAY = date.today() - timedelta(days=1)  # machine UTC ok for agent runs; override D0 below if needed
+D0 = _YESTERDAY.isoformat()
+D1 = D0
+I0 = int(_YESTERDAY.strftime("%Y%m%d"))
+I1 = I0
+SODL = f"insertdate = '{D0}'"
+DAY_RANGE = f"day = {I0}"
+DAY_BETWEEN = f"day = {I0}"
 
 HEADER_NOTE = (
-    f"-- 评估窗口：{D0}～{D1}（Asia/Shanghai「这两天」）；生产请按调度再改。\n"
+    f"-- 评估窗口：{D0}（Asia/Shanghai 昨天）；生产请按调度再改。\n"
 )
 
 
 def patch_sql(text: str) -> str:
+    # normalize prior eval windows to current target
+    text = re.sub(
+        r"insertdate >= '[^']+' AND insertdate <= '[^']+'",
+        SODL,
+        text,
+    )
+    text = re.sub(
+        r"t1\.insertdate >= '[^']+' AND insertdate <= '[^']+'",
+        f"t1.insertdate = '{D0}'",
+        text,
+    )
+    text = re.sub(r"day BETWEEN \d+ AND \d+", DAY_BETWEEN, text)
+    text = re.sub(r"day >= \d+ AND day <= \d+", DAY_RANGE, text)
     text = text.replace("day BETWEEN 20260925 AND 20261001", DAY_BETWEEN)
     text = text.replace("insertdate = '2026-10-01'", SODL)
     text = text.replace("insertdate = '2025-08-25'", SODL)
@@ -42,10 +61,10 @@ def patch_file(path: Path) -> None:
     if not path.is_file():
         return
     raw = path.read_text(encoding="utf-8")
-    if HEADER_NOTE.strip() in raw:
-        body = raw
-    else:
-        body = HEADER_NOTE + raw
+    lines = raw.splitlines(keepends=True)
+    while lines and lines[0].startswith("-- 评估窗口："):
+        lines.pop(0)
+    body = HEADER_NOTE + "".join(lines)
     body = patch_sql(body)
     body % ()
     path.write_text(body, encoding="utf-8")

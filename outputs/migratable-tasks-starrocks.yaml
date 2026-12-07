@@ -15,7 +15,7 @@ sqls:
              regexp_extract(split(get_json_object(resp, '$.ip'), ':')[1], '^(\\d+\\.\\d+\\.\\d+)\\.', 1) AS ip_c_seg
       FROM csc.ods_csc_log_audit,
            unnest(split(replace(regexp_replace(regexp_replace(regexp_replace(str10, '^\\[', ''), '~\\]', ''), '\\}\\,\\{', '\;\{'), '\"', '"'), ';')) AS exploded_table(resp)
-      WHERE app_id = 'ip-proxy-svc' AND day BETWEEN 20261204 AND 20261205
+      WHERE app_id = 'ip-proxy-svc' AND day = 20261207
         AND module_id = 'ip-proxy-svc' AND str5 REGEXP 'cf'
         AND get_json_object(resp, '$.threat.reputation') = '2'
         AND get_json_object(resp, '$.threat.direction') = '2'
@@ -38,7 +38,7 @@ sqls:
   sql: |-
     SELECT distinct dstip
     FROM sodl.network_security_log
-    WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    WHERE insertdate = '2026-12-07'
         AND regexp_extract(dstip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
         AND regexp_extract(dstip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
         AND engine not in ('premise_ioc', 'cloud_ioc', 'sase_ioc')
@@ -52,7 +52,7 @@ sqls:
   app: domain-security-log-etl-prc
   segment: INFO_EXIST_CHECK_SQL
   sql: |-
-    SELECT 1 FROM sodl.network_security_log WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05' LIMIT 1;
+    SELECT 1 FROM sodl.network_security_log WHERE insertdate = '2026-12-07' LIMIT 1;
 - id: 4
   app: domain-security-log-etl-prc
   segment: DOMAIN_SECURITY_LOG_EXTRACT_SQL
@@ -67,7 +67,7 @@ sqls:
       (SELECT regexp_extract(url, '^(?:https?://)?(?:www\\.)?([^/]+)', 1) AS DOMAIN,
               *
        FROM sodl.network_security_log
-       WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+       WHERE insertdate = '2026-12-07'
          AND engine NOT IN ('premise_ioc', 'cloud_ioc', 'sase_ioc')
          AND severity > 50
          AND (threatclass IN (209, 208, 216, 214, 203, 40)
@@ -99,7 +99,7 @@ sqls:
                          'EDR_CLOUD_IDENTIFY', 'EDR_PK')
             AND long1 = 0
             AND get_json_object(str10_tmp, '$.info.attr') = '0'
-            AND day >= 20261204 AND day <= 20261205
+            AND day = 20261207
             AND hour = 0) a
        WHERE domain IS NOT NULL
          AND domain NOT IN ('', '-')
@@ -116,7 +116,7 @@ sqls:
           FROM sodl.network_security_log
           WHERE url IS NOT NULL
             AND url NOT IN ('', '-')
-            AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+            AND insertdate = '2026-12-07'
             AND hour(from_unixtime(inserttimestamp)) = 0) t
        WHERE domain IS NOT NULL
          AND domain != ''
@@ -131,7 +131,7 @@ sqls:
        WHERE ioc_type = 'domain'
          AND ioc IS NOT NULL
          AND ioc NOT IN ('', '-')
-         AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+         AND insertdate = '2026-12-07'
          AND hour(from_unixtime(inserttimestamp)) = 0
        GROUP BY ioc, deviceId) t
     GROUP BY domain, devid
@@ -156,7 +156,7 @@ sqls:
                       'AC', 'VAC', 'CWPP', 'SASE', 'EDR_WEBSITE', 'EDR_NPE',
                       'EDR_CLOUD_IDENTIFY', 'EDR_PK')
          AND long1 = 0
-         AND day >= 20261204 AND day <= 20261205
+         AND day = 20261207
          AND hour = 0) a
     WHERE md5 IS NOT NULL
       AND md5 NOT IN ('', '-')
@@ -187,7 +187,7 @@ sqls:
                          'EDR_CLOUD_IDENTIFY', 'EDR_PK')
             AND long1 = 0
             AND get_json_object(str10_tmp, '$.info.attr') = '0'
-            AND day >= 20261204 AND day <= 20261205
+            AND day = 20261207
             AND hour = 0) a
        WHERE url IS NOT NULL
          AND url NOT IN ('', '-')
@@ -201,7 +201,7 @@ sqls:
        FROM sodl.network_security_log
        WHERE url IS NOT NULL
          AND url NOT IN ('', '-')
-         AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+         AND insertdate = '2026-12-07'
          AND hour(from_unixtime(inserttimestamp)) = 0
        GROUP BY url, deviceId
 
@@ -214,7 +214,7 @@ sqls:
        WHERE ioc_type = 'url'
          AND ioc IS NOT NULL
          AND ioc NOT IN ('', '-')
-         AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+         AND insertdate = '2026-12-07'
          AND hour(from_unixtime(inserttimestamp)) = 0
        GROUP BY ioc, deviceId) t
     GROUP BY url, devid
@@ -227,7 +227,7 @@ sqls:
     SELECT queries as domain,
            count(1) AS num
     FROM sodl.dns_log
-    WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    WHERE insertdate = '2026-12-07'
       AND producttype in ('AF', 'NGAF', 'VNGAF')
       AND qr=0
       AND length(queries) > 3
@@ -242,7 +242,7 @@ sqls:
     FROM
         (SELECT get_json_object(replace(str4, '\\', ''), '$[*].ip') AS ip_list
           FROM csc.ods_csc_log_audit
-          WHERE day >= 20261204 AND day <= 20261205
+          WHERE day = 20261207
             AND app_id='ip-proxy-svc'
             AND module_id='ip-proxy-svc'
             AND str1='NGAF'
@@ -262,7 +262,7 @@ sqls:
     SELECT host,
            count(1) AS num
     FROM sodl.url_log
-    WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    WHERE insertdate = '2026-12-07'
       AND host is not null
       AND locate('.', host)  != 0
       AND producttype in ('AF', 'NGAF', 'VNGAF')
@@ -299,7 +299,7 @@ sqls:
     AND t1.deviceId != 'NULL'
     AND t1.url != 'NULL'
     AND t2.customer_info != 'NULL'
-    AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    AND t1.insertdate = '2026-12-07'
     AND hour(from_unixtime(t1.inserttimestamp)) = 1
     LIMIT 1000;
 - id: 13
@@ -326,7 +326,7 @@ sqls:
     AND t1.deviceId != 'NULL'
     AND t1.url != 'NULL'
     AND t2.customer_info != 'NULL'
-    AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    AND t1.insertdate = '2026-12-07'
     AND hour(from_unixtime(t1.inserttimestamp)) = 1
     LIMIT 1000;
 - id: 14
@@ -353,7 +353,7 @@ sqls:
     AND t1.dstip != 'NULL'
     AND t1.url != 'NULL'
     AND t2.customer_info != 'NULL'
-    AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    AND t1.insertdate = '2026-12-07'
     AND hour(from_unixtime(t1.inserttimestamp)) = 1
     LIMIT 1000;
 - id: 15
@@ -378,7 +378,7 @@ sqls:
     AND t1.filemd5 != 'NULL'
     AND t1.filemd5 != ''
     AND t2.customer_info != 'NULL'
-    AND t1.insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    AND t1.insertdate = '2026-12-07'
     AND hour(from_unixtime(t1.inserttimestamp)) = 1
     LIMIT 1000;
 - id: 16
@@ -396,7 +396,7 @@ sqls:
         srcip,
         regexp_extract(requesthead, '(pwd|password)=([^&; ]+)', 2) as pwd
       FROM sodl.network_security_log
-      WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+      WHERE insertdate = '2026-12-07'
         AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
         AND regexp_extract(srcip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
         AND concat_ws('-',cast(threatclass as String),
@@ -407,7 +407,7 @@ sqls:
         srcip,
         regexp_extract(requestbody, '(pwd|password)=([^&; ]+)', 2)  as pwd
       FROM sodl.network_security_log
-      WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+      WHERE insertdate = '2026-12-07'
         AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
         AND regexp_extract(srcip, '^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$', 1) != ''
         AND concat_ws('-',cast(threatclass as String),
@@ -432,7 +432,7 @@ sqls:
         requestbody,
         insertdate AS day
     FROM sodl.network_security_log
-    WHERE insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+    WHERE insertdate = '2026-12-07'
     AND (length(requesthead) + length(requestbody)) > 10
     AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
     AND (requesthead != '' OR requestbody != '')

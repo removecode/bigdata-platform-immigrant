@@ -1,4 +1,6 @@
+-- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
+-- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- topthreat_hot_stat 的 StarRocks 草稿
 -- 库表按 docs/StarRocks语句转换规则.md（DEC-014）。
 -- default.log_audit_source 改为 csc.ods_csc_log_audit。
@@ -6,8 +8,8 @@
 -- UDF 按 DEC-023 原样保留：default.format_json_list 不再改成 parse_json。StarRocks 里 default 是保留字，函数库名写成 `default`，这是语法需要，其余不变。
 -- LATERAL VIEW explode 只能改成 unnest(...) AS str10_tbl(str10_tmp)。
 -- 字段按 DEC-015：标识符 log_app_id 改为 app_id。
--- csc.ods_csc_log_audit 仍用 day=20261204、hour=0。这不是 sodl 表，这两个字段标明「缺少新平台字段名」。
--- sodl.* 按 DEC-016、DEC-017：day=20261204 改为 insertdate='2026-12-04'；hour=0 改为 hour(from_unixtime(inserttimestamp)) = 0。
+-- csc.ods_csc_log_audit 仍用 day=20261207、hour=0。这不是 sodl 表，这两个字段标明「缺少新平台字段名」。
+-- sodl.* 按 DEC-016、DEC-017：day=20261207 改为 insertdate='2026-12-07'；hour=0 改为 hour(from_unixtime(inserttimestamp)) = 0。
 -- from_unixtime 按 all.sql L274 的秒级 Unix 时间推断。network_security_log、sip_iocstat_log 的类型未给出。
 -- module_id、str1、str10、long1 仍用旧名，标明「缺少新平台字段名」。
 -- 这些列来自旧压缩 SQL（log/LOG_COMPRESS_AUDIT_DETAIL.md L28–35），截图没有字段清单。
@@ -36,7 +38,7 @@ FROM
                      'EDR_CLOUD_IDENTIFY', 'EDR_PK')
         AND long1 = 0
         AND get_json_object(str10_tmp, '$.info.attr') = '0'
-        AND day >= 20261204 AND day <= 20261205
+        AND day = 20261207
         AND hour = 0) a
    WHERE domain IS NOT NULL
      AND domain NOT IN ('', '-')
@@ -53,7 +55,7 @@ FROM
       FROM sodl.network_security_log
       WHERE url IS NOT NULL
         AND url NOT IN ('', '-')
-        AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+        AND insertdate = '2026-12-07'
         AND hour(from_unixtime(inserttimestamp)) = 0) t
    WHERE domain IS NOT NULL
      AND domain != ''
@@ -68,7 +70,7 @@ FROM
    WHERE ioc_type = 'domain'
      AND ioc IS NOT NULL
      AND ioc NOT IN ('', '-')
-     AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+     AND insertdate = '2026-12-07'
      AND hour(from_unixtime(inserttimestamp)) = 0
    GROUP BY ioc, deviceId) t
 GROUP BY domain, devid
@@ -91,7 +93,7 @@ FROM
                   'AC', 'VAC', 'CWPP', 'SASE', 'EDR_WEBSITE', 'EDR_NPE',
                   'EDR_CLOUD_IDENTIFY', 'EDR_PK')
      AND long1 = 0
-     AND day >= 20261204 AND day <= 20261205
+     AND day = 20261207
      AND hour = 0) a
 WHERE md5 IS NOT NULL
   AND md5 NOT IN ('', '-')
@@ -120,7 +122,7 @@ FROM
                      'EDR_CLOUD_IDENTIFY', 'EDR_PK')
         AND long1 = 0
         AND get_json_object(str10_tmp, '$.info.attr') = '0'
-        AND day >= 20261204 AND day <= 20261205
+        AND day = 20261207
         AND hour = 0) a
    WHERE url IS NOT NULL
      AND url NOT IN ('', '-')
@@ -134,7 +136,7 @@ FROM
    FROM sodl.network_security_log
    WHERE url IS NOT NULL
      AND url NOT IN ('', '-')
-     AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+     AND insertdate = '2026-12-07'
      AND hour(from_unixtime(inserttimestamp)) = 0
    GROUP BY url, deviceId
 
@@ -147,7 +149,7 @@ FROM
    WHERE ioc_type = 'url'
      AND ioc IS NOT NULL
      AND ioc NOT IN ('', '-')
-     AND insertdate >= '2026-12-04' AND insertdate <= '2026-12-05'
+     AND insertdate = '2026-12-07'
      AND hour(from_unixtime(inserttimestamp)) = 0
    GROUP BY ioc, deviceId) t
 GROUP BY url, devid
