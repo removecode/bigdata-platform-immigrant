@@ -1,6 +1,6 @@
 -- 剩余 4 个依赖中间表的任务：改造后（StarRocks，读合并表 paimon.ti.dwb_ti_*）
 -- 改造前见 outputs/dwb-consumers-before-hive.sql（与本文件按 @stmt 编号一一对应）
--- 日期：domain-heat 20261205（调度 T-2，见 domain-heat-stats-cron-job-starrocks.sql）；domain-hit 20260902–20261002；active-domain、black-ti 20261001
+-- 日期：domain-heat 20261205；domain-hit 20261107–20261207（30 天，见 domain-hit-devnum-cronjob-starrocks.sql）；active-domain、black-ti 20261001
 --
 -- 假设（未获文档直接确认，需要用户或 @dwb 2 的结果确认）：
 --   [A1] 旧 sodl 来源分区的 src_log 值沿用旧名：network_security_log、endpoint_security_log、
@@ -158,7 +158,7 @@ GROUP BY ds.domain, ds.deleted_time;
 
 -- @stmt 5 domain-hit-devnum-cronjob / hive_sql
 -- 改动：default.dwb_domain_info → paimon.ti.dwb_ti_domain_info，devid → manage；加 [A2] 的 src_log = 'domain-proxy-svc'（旧表只有 audit 链数据）；
---       default.ods_custom_upload_data → paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync（[A3]，列名沿用旧名）；窗口取 start=20260902、end=20261002
+--       default.ods_custom_upload_data → paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync（[A3]，列名沿用旧名）；窗口 20261107–20261207
 SELECT /*+ SET_VAR(new_planner_optimize_timeout = 60000) */
        domain, devnum, total_times
 FROM (
@@ -166,7 +166,7 @@ FROM (
            COUNT(DISTINCT manage) AS devnum,
            COUNT(manage) AS total_times
     FROM paimon.ti.dwb_ti_domain_info
-    WHERE `day` >= 20260902 AND `day` <= 20261002
+    WHERE `day` >= 20261107 AND `day` <= 20261207
       AND src_log = 'domain-proxy-svc'
       AND manage NOT IN (
           SELECT str1 AS dev

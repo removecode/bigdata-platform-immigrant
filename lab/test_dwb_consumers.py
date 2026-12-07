@@ -83,14 +83,15 @@ def seed(cur):
     d("network_security_log", heat_day, "devA", "10.1.1.1.x", 99)
     d("network_security_log", heat_day, "devA", "has_us.evil2.net", 99)
     d("network_security_log", 20260929, "devA", "old.evil.net", 99)
-    # domain-hit-devnum: 12 audit devices incl. 1 test device, one row each in window; sodl rows excluded
+    # domain-hit-devnum: 30d window 20261107–20261207; 12 audit devices incl. 1 test_dev upload row
+    hit_days = [20261201, 20261202, 20261203, 20261204, 20261205]
     for i in range(1, 13):
-        d("domain-proxy-svc", 20260910 + i % 5, f"dev{i:02d}" if i != 12 else TEST1, "hit.example.org", 1)
-    d("domain-proxy-svc", 20260915, "B7CF33F1", "hit.example.org", 1)  # af_test_device_id is not part1=test_dev, must still be counted
+        d("domain-proxy-svc", hit_days[i % 5], f"dev{i:02d}" if i != 12 else TEST1, "hit.example.org", 1)
+    d("domain-proxy-svc", 20261205, "B7CF33F1", "hit.example.org", 1)
     for i in range(1, 6):
-        d("domain-proxy-svc", 20260915, f"dev{i:02d}", "other.example.org", 1)
+        d("domain-proxy-svc", 20261205, f"dev{i:02d}", "other.example.org", 1)
     for i in range(20, 30):
-        d("network_security_log", 20260915, f"dev{i}", "hit.example.org", 1)
+        d("network_security_log", 20261205, f"dev{i}", "hit.example.org", 1)
     d("domain-proxy-svc", 20260801, "dev40", "hit.example.org", 1)
     # active-domain / black-ti domain (day 20261001)
     d("network_security_log", 20261001, "devA", "bad.com", 3, 3, "bad.com", 209)

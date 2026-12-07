@@ -1,0 +1,2 @@
+stmt	segment	status	rows	detail
+1	hive_sql	ok	1	(('hit.example.org', 12, 12),)
