@@ -1,5 +1,3 @@
--- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
--- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
 -- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- attack-ip 1a NETWORK_SECURITY_LOG_SQL：无 paimon custom_upload 表时用常量替代子查询。
 -- 依据：docs/迁移事项进度与决策追踪.md ACT-084（测试设备 B7CF33F1、E6A17B09）。

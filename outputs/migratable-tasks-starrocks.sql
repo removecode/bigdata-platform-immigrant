@@ -1,4 +1,3 @@
--- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 目前可迁移任务的 StarRocks 语句（已在 Cloud Agent 本机实验 StarRocks 3.5.21 用合成数据执行，17/17 通过，结果见 outputs/migratable-tasks-starrocks-results.tsv）
 -- 范围：ACT-048、ACT-049 之后的可迁移清单 —— 排除 default.ods_custom_upload_data 与 csc.ods_csc_ioc_vertex 未同步的任务，

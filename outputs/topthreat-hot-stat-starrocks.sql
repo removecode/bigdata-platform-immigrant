@@ -1,5 +1,3 @@
--- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
--- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
 -- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- topthreat_hot_stat 的 StarRocks 草稿
 -- 库表按 docs/StarRocks语句转换规则.md（DEC-014）。

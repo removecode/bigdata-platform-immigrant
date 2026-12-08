@@ -1,9 +1,8 @@
 -- 保留业务 StarRocks SQL 合集（可迁移 17 条 + attack-ip 1a）
--- 评估窗口：2026-12-06～2026-12-06
+-- 评估窗口：2026-12-07～2026-12-07
 -- 规则：docs/StarRocks语句转换规则.md
 -- 本机：python3 lab/run_business_all.py
 
--- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- 目前可迁移任务的 StarRocks 语句（已在 Cloud Agent 本机实验 StarRocks 3.5.21 用合成数据执行，17/17 通过，结果见 outputs/migratable-tasks-starrocks-results.tsv）
 -- 范围：ACT-048、ACT-049 之后的可迁移清单 —— 排除 default.ods_custom_upload_data 与 csc.ods_csc_ioc_vertex 未同步的任务，

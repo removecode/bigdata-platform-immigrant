@@ -3,13 +3,14 @@
 -- Hive 原文：all.sql（见各段注释行）
 -- StarRocks 已交付：1a = outputs/attack-ip-af-rule-network-security-starrocks.sql；wiki = business-all @stmt 17
 -- 1b–1d、seclog：下列为 Hive 原文；StarRocks 未定稿。{RUN_TIME_MS} 为运行时占位符。
+-- 评估窗：Hive DAY/day=20261207；StarRocks insertdate = '2026-12-07'（Asia/Shanghai 昨天，2026-12-08 聊天）。
 
 
 -- ======================================================================
 -- SUB-JOB af_rule 1a NETWORK_SECURITY_LOG_SQL (Hive)
 -- ======================================================================
 
--- ---- 1a) NETWORK_SECURITY_LOG_SQL (day=20261001) ----
+-- ---- 1a) NETWORK_SECURITY_LOG_SQL (day=20261207) ----
 WITH attack_security_log AS
   (SELECT srcip,
           log_num,
@@ -22,7 +23,7 @@ WITH attack_security_log AS
           producttype,
           severity
    FROM sodl.network_security_log
-   WHERE DAY=20261001
+   WHERE DAY=20261207
      AND concat_ws('-',cast(threatclass as String),
             cast(threattype as String),
             cast(threatsubtype as String)) NOT IN ('30-10-0','30-999-0','90-5-1','90-5-2','90-7-1','90-7-2','90-7-3','90-7-4','90-7-5','90-7-6','90-7-8','90-7-999','90-9-0','94-2-1','94-2-2','94-2-3','94-2-999','94-4-1','94-4-7','94-4-999','94-5-1','212-1-0','212-5-0','212-9-1','212-9-2','212-9-3','216-6-0','216-7-1','216-10-1','216-10-2','216-11-1','216-12-0','216-999-0','204-2-12','204-2-999')
@@ -214,7 +215,7 @@ WITH attack_security_log_rce AS
           '((cve-\d+-\d+)|(CVE-\d+-\d+)|(cnnvd-\d+-\d+)|(CNNVD-\d+-\d+))') AS bug_id,
           producttype
    FROM sodl.network_security_log
-   WHERE DAY=20261001
+   WHERE DAY=20261207
      AND manage NOT IN
        (SELECT str1
         FROM default.ods_custom_upload_data
@@ -264,11 +265,11 @@ WITH attack_security_log_rce AS
       FROM (
         SELECT srcip, regexp_extract(requesthead, 'eval\(|assert\(|preg_replace\(|call_user_func\(|call_user_func_array\(|create_function\(|array_map\(|system\(|passthru\(|exec\(|pcntl_exec\(|shell_exec\(|popen\(|proc_open\(|ob_start\(|ProcessBuilder\(|runtime\.exec\(|Runtime\.getRuntime\(\)\.exec\(|os\.system\(|os\.popen\(|subprocess\.Popen\(|cat \/etc\/passwd ', 0) AS keyword
         FROM sodl.network_security_log
-        where day=20261001
+        where day=20261207
         UNION
         SELECT srcip, regexp_extract(url, 'eval\(|assert\(|preg_replace\(|call_user_func\(|call_user_func_array\(|create_function\(|array_map\(|system\(|passthru\(|exec\(|pcntl_exec\(|shell_exec\(|popen\(|proc_open\(|ob_start\(|ProcessBuilder\(|runtime\.exec\(|Runtime\.getRuntime\(\)\.exec\(|os\.system\(|os\.popen\(|subprocess\.Popen\(|cat \/etc\/passwd ', 0) AS keyword
         FROM sodl.network_security_log
-        where day=20261001
+        where day=20261207
       ) t
       WHERE keyword != ''
     ) t2
@@ -310,7 +311,7 @@ WITH attack_security_log_ua AS
           '((cve-\d+-\d+)|(CVE-\d+-\d+)|(cnnvd-\d+-\d+)|(CNNVD-\d+-\d+))') AS bug_id,
           regexp_extract(lower(requesthead), '(?<=user-agent: ).*?(?=\r\n)', 0) as user_agent
    FROM sodl.network_security_log
-   WHERE DAY=20261001
+   WHERE DAY=20261207
     and requesthead != ''
     and regexp_extract(srcip,'^((0\.0\.0\.0)|(127\.0\.0\.1)|(localhost)|(10\.)|(172\.1[6-9]\.)|(172\.2[0-9]\.)|(172\.3[0-1]\.)|(192\.168\.))') = ''
      AND regexp_extract(srcip,'^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$') != ''
@@ -409,7 +410,7 @@ SELECT
     requestbody,
     day
 FROM sodl.network_security_log
-WHERE day=20261001
+WHERE day=20261207
 AND (length(requesthead) + length(requestbody)) > 10
 AND regexp_extract(srcip, "^((0\.0\.0\.0)|(127\.0\.0\.1)|(localhost)|(10\.)|(172\.1[6-9]\.)|(172\.2[0-9]\.)|(172\.3[0-1]\.)|(192\.168\.))", 1) = ""
 AND (requesthead != "" OR requestbody != "")
@@ -419,7 +420,7 @@ AND (regexp_extract(requesthead, "[^a-zA-Z](wget|curl|downloadfile|downloadstrin
 ;
 
 -- ======================================================================
--- StarRocks：af_rule 1a NETWORK_SECURITY_LOG_SQL
+-- StarRocks：af_rule 1a NETWORK_SECURITY_LOG_SQL（评估窗 2026-12-07）
 -- ======================================================================
 
 WITH attack_security_log AS
@@ -535,7 +536,7 @@ FROM log_stat
 ;
 
 -- ======================================================================
--- StarRocks：wiki WIKI_RELATED_SQL
+-- StarRocks：wiki WIKI_RELATED_SQL（评估窗 2026-12-07）
 -- ======================================================================
 
 -- @stmt 17 | attack-ip-analysis-cronjob | 6) WIKI_RELATED_SQL

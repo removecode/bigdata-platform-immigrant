@@ -1,5 +1,3 @@
--- 评估窗口：2026-12-06（Asia/Shanghai 昨天）；生产请按调度再改。
--- 评估窗口：2026-12-04～2026-12-05（Asia/Shanghai「这两天」）；生产请按调度再改。
 -- 评估窗口：2026-12-07（Asia/Shanghai 昨天）；生产请按调度再改。
 -- attack-ip-analysis-cronjob / af_rule / 1a NETWORK_SECURITY_LOG_SQL 的 StarRocks 语句。
 -- 旧语句：all.sql L1183–L1294（Hive）。转换依据：docs/StarRocks语句转换规则.md。
