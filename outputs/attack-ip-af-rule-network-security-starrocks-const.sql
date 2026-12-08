@@ -17,8 +17,8 @@ WITH attack_security_log AS
           regexp_extract(rulename, '((cve-\\d+-\\d+)|(CVE-\\d+-\\d+)|(cnnvd-\\d+-\\d+)|(CNNVD-\\d+-\\d+))', 1) AS bug_id,
           producttype,
           severity
-   FROM sodl.network_security_log
-   WHERE insertdate = '2026-12-03'
+   FROM paimon.sodl.network_security_log
+   WHERE insertdate = '2026-12-07'
      AND concat_ws('-',cast(threatclass as String),
             cast(threattype as String),
             cast(threatsubtype as String)) NOT IN ('30-10-0','30-999-0','90-5-1','90-5-2','90-7-1','90-7-2','90-7-3','90-7-4','90-7-5','90-7-6','90-7-8','90-7-999','90-9-0','94-2-1','94-2-2','94-2-3','94-2-999','94-4-1','94-4-7','94-4-999','94-5-1','212-1-0','212-5-0','212-9-1','212-9-2','212-9-3','216-6-0','216-7-1','216-10-1','216-10-2','216-11-1','216-12-0','216-999-0','204-2-12','204-2-999')

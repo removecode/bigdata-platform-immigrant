@@ -20,7 +20,15 @@
 | `sri.ods_sri_hashinfo` | `ti.ods_ti_db_fc_hashinfo_tb_fc_hashinfo_sync` | 截图中的 hashinfo 表。旧表材料来自 Mongo 文件云查。两边字符串不完全相同 |
 | `default.ods_custom_upload_data` | `paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync` | 2026-11-26 用户确认表名（DEC-031）；2026-12-02 用户确认列与旧表一致（DEC-035）：列 `part1`、`part2`、`str1`–`str5` 沿用旧名，不再标「缺少新平台字段名」。此前 ACT-048 记录该表未同步，是否已有数据未验证 |
 
-`sodl` 库在截图中存在，表没有展开。`sodl.*` 保留原名，并标明「截图未列出 sodl 表」。
+**sodl ODS（查询侧 Paimon catalog）**（2026-12-08 用户反馈 attack-ip SR 表名；与 DEC-027「catalog `paimon`」一致）：
+
+| 旧平台名 | 当前 StarRocks / Paimon 查询名 | 说明 |
+| --- | --- | --- |
+| `sodl.<表>` | `paimon.sodl.<表>` | 交付给生产的 StarRocks SQL 写全 catalog；本机实验 StarRocks（`lab/`）仍建 `sodl` 库直查，不挂 Paimon |
+
+截图未展开 `sodl` 表清单时，逻辑表名仍与 Hive 相同（如 `network_security_log`），不再单独标「缺少新平台表名」。
+
+**TI / CSC 经 Paimon**：`paimon.ti.*`、`default.ods_custom_upload_data` → `paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync`（DEC-031）。`csc.ods_csc_tim_db_intelligence_tb_ip_reputation_sync` → `paimon.ti.ods_ti_db_intelligence_tb_ip_reputation_sync`（与上表 DEC-014 行逻辑名一致，加 `paimon.` 前缀）。
 
 截图还有 `ti.ads_ti_ip_heat_produce`。材料没有写明它对应哪张旧表，不把它填进旧 SQL。
 

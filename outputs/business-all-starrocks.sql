@@ -459,7 +459,7 @@ from
 group by srcip;
 
 -- @stmt 17 | attack-ip-analysis-cronjob | 6) WIKI_RELATED_SQL
--- 表：sodl.network_security_log（缺少新平台表名）
+-- 表：paimon.sodl.network_security_log（DEC-027 Paimon catalog；逻辑表 sodl.network_security_log）
 -- DEC-016：day=20261207 改为 insertdate = '2026-12-07'；输出列 day 写成 insertdate AS day
 -- DEC-021：manage 改为 deviceId AS device_id
 -- 推断：DEC-020 只规定 sum(log_num) 改 count(1)；这里是逐行输出 log_num AS attack_count，没有聚合，暂写成 1 AS attack_count，需用户确认
@@ -477,7 +477,7 @@ SELECT
     requesthead,
     requestbody,
     insertdate AS day
-FROM sodl.network_security_log
+FROM paimon.sodl.network_security_log
 WHERE insertdate = '2026-12-07'
 AND (length(requesthead) + length(requestbody)) > 10
 AND regexp_extract(srcip, '^((0\\.0\\.0\\.0)|(127\\.0\\.0\\.1)|(localhost)|(10\\.)|(172\\.1[6-9]\\.)|(172\\.2[0-9]\\.)|(172\\.3[0-1]\\.)|(192\\.168\\.))', 1) = ''
@@ -497,7 +497,7 @@ WITH attack_security_log AS
           regexp_extract(rulename, '((cve-\\d+-\\d+)|(CVE-\\d+-\\d+)|(cnnvd-\\d+-\\d+)|(CNNVD-\\d+-\\d+))', 1) AS bug_id,
           producttype,
           severity
-   FROM sodl.network_security_log
+   FROM paimon.sodl.network_security_log
    WHERE insertdate = '2026-12-07'
      AND concat_ws('-',cast(threatclass as String),
             cast(threattype as String),

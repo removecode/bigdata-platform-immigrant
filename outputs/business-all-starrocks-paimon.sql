@@ -459,7 +459,7 @@ from
 group by srcip;
 
 -- @stmt 17 | attack-ip-analysis-cronjob | 6) WIKI_RELATED_SQL
--- 表：sodl.network_security_log（缺少新平台表名）
+-- 表：paimon.sodl.network_security_log（DEC-027 Paimon catalog；逻辑表 sodl.network_security_log）
 -- DEC-016：day=20261207 改为 insertdate = '2026-12-07'；输出列 day 写成 insertdate AS day
 -- DEC-021：manage 改为 deviceId AS device_id
 -- 推断：DEC-020 只规定 sum(log_num) 改 count(1)；这里是逐行输出 log_num AS attack_count，没有聚合，暂写成 1 AS attack_count，需用户确认

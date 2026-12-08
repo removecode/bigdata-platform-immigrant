@@ -4,7 +4,7 @@
 -- 窗口：insertdate = '2026-12-07' 是 all.sql 的实验日期（旧 DAY=20261207），不是生产调度参数；生产取昨天。
 --
 -- 表（旧 -> 新）：
---   sodl.network_security_log                  -> sodl.network_security_log（截图未列出 sodl 表）
+--   sodl.network_security_log                  -> paimon.sodl.network_security_log（查询经 Paimon catalog，与 DEC-027 环境一致）
 --   default.ods_custom_upload_data             -> paimon.ti.ods_ti_db_custom_upload_tb_custom_upload_sync（DEC-031）
 --                                                 列 part1、part2、str1 与旧表一致（用户 2026-12-02 确认，DEC-035）
 -- sodl.network_security_log 的列（依据 reference/real-data/sodl.network_security_log，用户上传的新平台表头与样例）：
@@ -35,7 +35,7 @@ WITH attack_security_log AS
           regexp_extract(rulename, '((cve-\\d+-\\d+)|(CVE-\\d+-\\d+)|(cnnvd-\\d+-\\d+)|(CNNVD-\\d+-\\d+))', 1) AS bug_id,
           producttype,
           severity
-   FROM sodl.network_security_log
+   FROM paimon.sodl.network_security_log
    WHERE insertdate = '2026-12-07'
      AND concat_ws('-',cast(threatclass as String),
             cast(threattype as String),
