@@ -25,7 +25,8 @@ SERVICES = {
     "domain-heat-stats-cron-job": [80, 81, 82],
     "active-domain-elt-job": [93],
     "top-visit-host-produce-job": [58, 60, 62],
-    "attack-ip-analysis-cronjob": [46, 48, 53, 55, 56],
+    # 917 行号（脚本 index）：46 wiki，48 af_rule，53 seclog；不含 skyeye(52)、low_trusted(55)、low_attack_type(56)
+    "attack-ip-analysis-cronjob": [46, 48, 53],
     "domain-hit-devnum-cronjob": [64],
     "filter-layout-ip-seg-stat-prc": [65],
     "ip-security-log-etl-prc": [79],
@@ -36,7 +37,7 @@ SERVICES = {
 RT_OVERRIDE = {48: 128 + 2363 + 222 + 139, 56: 175 + 214}
 RT_UNKNOWN = {53}
 NOTES = {
-    "attack-ip-analysis-cronjob": "seclog 运行时间缺失，不进平均；skyeye 已退役不计；ARA 按子任务级汇总理解（推断）",
+    "attack-ip-analysis-cronjob": "仅 wiki+af_rule+seclog；skyeye(DEC-029)/low_trusted/low_attack_type 不纳入；seclog 运行时间缺失不进并行平均；ARA 按子任务级汇总（ACT-098 推断）",
     "active-domain-elt-job": "只含 INFO_EXIST_CHECK_SQL，ACTIVE_DOMAIN_SQL 无数据，偏低",
     "domain-security-log-etl-prc": "只含 EXTRACT 语句，INFO_EXIST_CHECK 无数据",
     "black-ti-context-produce-prc": "只含 C2_IP、DOMAIN 两条；ATTACK_IP、INFO_EXIST_CHECK 无数据；MD5 已退役",
